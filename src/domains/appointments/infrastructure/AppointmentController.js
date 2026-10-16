@@ -33,6 +33,8 @@ export class AppointmentController {
     this.getUserAppointmentsUseCase = useCases.appointments.getUserAppointments();
     this.getAppointmentStatsUseCase = useCases.appointments.getStats();
     this.updateAppointmentStatusUseCase = useCases.appointments.updateStatus();
+    this.quoteAppointmentUseCase = useCases.appointments.quote();
+    this.getBirthdayPerkUseCase = useCases.appointments.birthdayPerk();
   }
 
   async create(req, res) {
@@ -85,6 +87,36 @@ export class AppointmentController {
       }
 
       const { statusCode, body } = ApiResponse.created(appointment);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
+      res.status(statusCode).json(body);
+    }
+  }
+
+  async quote(req, res) {
+    try {
+      const userId = req.user.id;
+      const { serviceId } = req.query;
+
+      if (!serviceId) {
+        return res.status(400).json({ success: false, message: 'serviceId is required' });
+      }
+
+      const quote = await this.quoteAppointmentUseCase.execute({ userId, serviceId });
+      const { statusCode, body } = ApiResponse.success(quote);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
+      res.status(statusCode).json(body);
+    }
+  }
+
+  async birthdayPerk(req, res) {
+    try {
+      const userId = req.user.id;
+      const perk = await this.getBirthdayPerkUseCase.execute({ userId });
+      const { statusCode, body } = ApiResponse.success(perk);
       res.status(statusCode).json(body);
     } catch (error) {
       const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);

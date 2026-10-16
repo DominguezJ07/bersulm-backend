@@ -17,6 +17,21 @@ export const validateRegister = [
   body('email').trim().isEmail().withMessage('Valid email is required'),
   body('phone').trim().notEmpty().withMessage('Phone is required'),
   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('birthday')
+    .optional({ nullable: true })
+    .custom((value) => {
+      if (value === null || value === undefined) return true;
+      if (typeof value !== 'object') {
+        throw new Error('birthday must be null or an object with month and day');
+      }
+      if (!Number.isInteger(value.month) || value.month < 1 || value.month > 12) {
+        throw new Error('birthday.month must be an integer between 1 and 12');
+      }
+      if (!Number.isInteger(value.day) || value.day < 1 || value.day > 31) {
+        throw new Error('birthday.day must be an integer between 1 and 31');
+      }
+      return true;
+    }),
   handleValidationErrors
 ];
 
@@ -154,5 +169,27 @@ export const validateUpdateAppointmentStatus = [
     .withMessage('Status is required')
     .isIn(['confirmed', 'completed'])
     .withMessage('Status must be confirmed or completed'),
+  handleValidationErrors
+];
+
+export const validateBirthday = [
+  body('birthday').custom((value) => {
+    if (value === null || value === undefined) return true;
+    if (typeof value !== 'object') {
+      throw new Error('birthday must be null or an object with month and day');
+    }
+    if (!Number.isInteger(value.month) || value.month < 1 || value.month > 12) {
+      throw new Error('birthday.month must be an integer between 1 and 12');
+    }
+    if (!Number.isInteger(value.day) || value.day < 1 || value.day > 31) {
+      throw new Error('birthday.day must be an integer between 1 and 31');
+    }
+    return true;
+  }),
+  handleValidationErrors
+];
+
+export const validateQuoteAppointment = [
+  query('serviceId').notEmpty().withMessage('Service ID is required'),
   handleValidationErrors
 ];

@@ -1,4 +1,5 @@
 import { User } from '../domain/User.entity.js';
+import { Birthday } from '../domain/Birthday.js';
 import { UserAlreadyExists } from '../domain/AuthErrors.js';
 
 export class RegisterUseCase {
@@ -17,9 +18,10 @@ export class RegisterUseCase {
    * @param {string} userData.email
    * @param {string} userData.phone
    * @param {string} userData.password
+   * @param {{ month: number, day: number } | null} [userData.birthday]
    * @returns {Promise<User>}
    */
-  async execute({ name, email, phone, password }) {
+  async execute({ name, email, phone, password, birthday }) {
     const normalizedEmail = email.toLowerCase().trim();
 
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
@@ -29,12 +31,18 @@ export class RegisterUseCase {
 
     const passwordHash = await this.bcryptService.hash(password);
 
-    const user = User.create({
+    const userProps = {
       name,
       email: normalizedEmail,
       phone,
       passwordHash
-    });
+    };
+
+    if (birthday !== undefined && birthday !== null) {
+      userProps.birthday = Birthday.create(birthday);
+    }
+
+    const user = User.create(userProps);
 
     return await this.userRepository.save(user);
   }

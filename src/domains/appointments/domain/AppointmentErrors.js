@@ -1,4 +1,4 @@
-import { DomainError } from '../../../shared/domain/DomainError.js';
+import { DomainError, ConflictError } from '../../../shared/domain/DomainError.js';
 
 export class SlotNotAvailable extends DomainError {
   constructor() {
@@ -27,5 +27,11 @@ export class InvalidStatusTransition extends DomainError {
 export class AppointmentAlreadyFinished extends DomainError {
   constructor() {
     super('La cita ya está completada o cancelada', 400);
+  }
+}
+
+export class BirthdayDiscountAlreadyUsed extends ConflictError {
+  constructor() {
+    super('Ya usaste tu descuento de cumpleaños este año');
   }
 }

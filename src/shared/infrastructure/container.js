@@ -9,6 +9,7 @@ import { MongoGalleryRepository } from '../../domains/gallery/infrastructure/Mon
 import { RegisterUseCase } from '../../domains/auth/application/RegisterUseCase.js';
 import { LoginUseCase } from '../../domains/auth/application/LoginUseCase.js';
 import { SearchUsersUseCase } from '../../domains/auth/application/SearchUsersUseCase.js';
+import { SetBirthdayUseCase } from '../../domains/auth/application/SetBirthdayUseCase.js';
 
 import { CreateAppointmentUseCase } from '../../domains/appointments/application/CreateAppointmentUseCase.js';
 import { GetAvailableSlotsUseCase } from '../../domains/appointments/application/GetAvailableSlotsUseCase.js';
@@ -17,6 +18,9 @@ import { GetUserAppointmentsUseCase } from '../../domains/appointments/applicati
 import { GetAppointmentStatsUseCase } from '../../domains/appointments/application/GetAppointmentStatsUseCase.js';
 import { GetAllAppointmentsUseCase } from '../../domains/appointments/application/GetAllAppointmentsUseCase.js';
 import { UpdateAppointmentStatusUseCase } from '../../domains/appointments/application/UpdateAppointmentStatusUseCase.js';
+import { AppointmentPricingService } from '../../domains/appointments/application/AppointmentPricingService.js';
+import { QuoteAppointmentUseCase } from '../../domains/appointments/application/QuoteAppointmentUseCase.js';
+import { GetBirthdayPerkUseCase } from '../../domains/appointments/application/GetBirthdayPerkUseCase.js';
 
 import { CreateServiceUseCase } from '../../domains/services/application/CreateServiceUseCase.js';
 import { GetServicesUseCase } from '../../domains/services/application/GetServicesUseCase.js';
@@ -66,21 +70,31 @@ export const repos = {
   gallery: () => singleton('galleryRepo', () => new MongoGalleryRepository())
 };
 
+const pricingService = singleton(
+  'pricingService',
+  () =>
+    new AppointmentPricingService({
+      userRepository: repos.user(),
+      serviceRepository: repos.service(),
+      appointmentRepository: repos.appointment()
+    })
+);
+
 export const useCases = {
   auth: {
     register: () => singleton('registerUC', () => new RegisterUseCase(repos.user(), BcryptService)),
     login: () => singleton('loginUC', () => new LoginUseCase(repos.user(), JwtService, BcryptService)),
-    searchUsers: () => singleton('searchUsersUC', () => new SearchUsersUseCase(repos.user()))
+    searchUsers: () => singleton('searchUsersUC', () => new SearchUsersUseCase(repos.user())),
+    setBirthday: () => singleton('setBirthdayUC', () => new SetBirthdayUseCase(repos.user()))
   },
   appointments: {
     create: () =>
       singleton(
         'createApptUC',
-        () => new CreateAppointmentUseCase(repos.appointment(), useCases.loyalty.addVisit(), repos.service())
+        () => new CreateAppointmentUseCase(repos.appointment(), repos.service(), pricingService)
       ),
     getSlots: () => singleton('getSlotsUC', () => new GetAvailableSlotsUseCase(repos.appointment())),
-    cancel: () =>
-      singleton('cancelApptUC', () => new CancelAppointmentUseCase(repos.appointment(), useCases.loyalty.addVisit())),
+    cancel: () => singleton('cancelApptUC', () => new CancelAppointmentUseCase(repos.appointment())),
     getUserAppointments: () => singleton('getUserApptUC', () => new GetUserAppointmentsUseCase(repos.appointment())),
     getStats: () => singleton('getStatsUC', () => new GetAppointmentStatsUseCase(repos.appointment())),
     getAll: () => singleton('getAllApptUC', () => new GetAllAppointmentsUseCase(repos.appointment())),
@@ -88,7 +102,9 @@ export const useCases = {
       singleton(
         'updateApptStatusUC',
         () => new UpdateAppointmentStatusUseCase(repos.appointment(), useCases.loyalty.addVisit())
-      )
+      ),
+    quote: () => singleton('quoteApptUC', () => new QuoteAppointmentUseCase(pricingService)),
+    birthdayPerk: () => singleton('birthdayPerkUC', () => new GetBirthdayPerkUseCase(repos.user(), repos.appointment()))
   },
   services: {
     create: () => singleton('createSvcUC', () => new CreateServiceUseCase(repos.service())),

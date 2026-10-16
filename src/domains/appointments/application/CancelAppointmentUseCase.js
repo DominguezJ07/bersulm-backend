@@ -3,11 +3,9 @@ import { AppointmentNotFound, CannotCancelPastAppointment } from '../domain/Appo
 export class CancelAppointmentUseCase {
   /**
    * @param {import('../domain/IAppointmentRepository').IAppointmentRepository} appointmentRepository
-   * @param {any} loyaltyService
    */
-  constructor(appointmentRepository, loyaltyService) {
+  constructor(appointmentRepository) {
     this.appointmentRepository = appointmentRepository;
-    this.loyaltyService = loyaltyService;
   }
 
   /**
@@ -36,13 +34,6 @@ export class CancelAppointmentUseCase {
     appointment.cancelledAt = new Date();
     appointment.cancelReason = reason;
 
-    const updated = await this.appointmentRepository.update(appointment);
-
-    // Subtract visit from loyalty card
-    if (this.loyaltyService && this.loyaltyService.removeVisit) {
-      await this.loyaltyService.removeVisit(userId);
-    }
-
-    return updated;
+    return await this.appointmentRepository.update(appointment);
   }
 }

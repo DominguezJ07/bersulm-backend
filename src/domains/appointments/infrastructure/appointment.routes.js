@@ -2,12 +2,20 @@ import { Router } from 'express';
 import { AppointmentController } from './AppointmentController.js';
 import { authMiddleware } from '../../../shared/middlewares/auth.middleware.js';
 import { adminMiddleware } from '../../../shared/middlewares/admin.middleware.js';
-import { validateCreateAppointment, validateCancelAppointment } from '../../../shared/middlewares/validators.js';
+import {
+  validateCreateAppointment,
+  validateCancelAppointment,
+  validateQuoteAppointment
+} from '../../../shared/middlewares/validators.js';
 
 const router = Router();
 const controller = new AppointmentController();
 
 router.get('/slots', (req, res) => controller.getSlots(req, res));
+
+router.get('/quote', authMiddleware, validateQuoteAppointment, (req, res) => controller.quote(req, res));
+
+router.get('/birthday-perk', authMiddleware, (req, res) => controller.birthdayPerk(req, res));
 
 router.get('/user', authMiddleware, (req, res) => controller.getUserAppointments(req, res));
 

@@ -7,6 +7,7 @@
  * @property {string} passwordHash
  * @property {'client' | 'admin'} [role]
  * @property {boolean} [isActive]
+ * @property {{ month: number, day: number } | null} [birthday]
  * @property {Date} [createdAt]
  * @property {Date} [updatedAt]
  */
@@ -24,6 +25,7 @@ export class User {
     this.role = props.role || 'client';
     this.isActive = props.isActive !== undefined ? props.isActive : true;
     this.avatar = props.avatar || null;
+    this.birthday = props.birthday || null;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
   }

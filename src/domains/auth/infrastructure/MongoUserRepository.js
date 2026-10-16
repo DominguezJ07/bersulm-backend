@@ -21,7 +21,7 @@ export class MongoUserRepository extends IUserRepository {
    */
   async findById(userId) {
     const doc = await UserModel.findById(userId).lean();
-    return doc || null;
+    return doc ? this._mapToEntity(doc) : null;
   }
 
   /**
@@ -35,7 +35,9 @@ export class MongoUserRepository extends IUserRepository {
       phone: user.phone,
       passwordHash: user.passwordHash,
       role: user.role,
-      isActive: user.isActive
+      isActive: user.isActive,
+      avatar: user.avatar,
+      birthday: user.birthday
     });
     const savedDoc = await userDoc.save();
     return this._mapToEntity(savedDoc.toObject());
@@ -93,6 +95,7 @@ export class MongoUserRepository extends IUserRepository {
       role: doc.role,
       isActive: doc.isActive,
       avatar: doc.avatar,
+      birthday: doc.birthday || null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     });
@@ -106,5 +109,17 @@ export class MongoUserRepository extends IUserRepository {
 
   async updatePassword(userId, passwordHash) {
     await UserModel.findByIdAndUpdate(userId, { $set: { passwordHash } });
+  }
+
+  /**
+   * @param {string} userId
+   * @param {{ month: number, day: number } | null} birthday
+   * @returns {Promise<import('../domain/User.entity').User>}
+   */
+  async setBirthday(userId, birthday) {
+    const update = birthday === null ? { $unset: { birthday: 1 } } : { $set: { birthday } };
+    const doc = await UserModel.findByIdAndUpdate(userId, update, { new: true }).lean();
+    if (!doc) throw new Error('Usuario no encontrado');
+    return this._mapToEntity(doc);
   }
 }

@@ -13,6 +13,10 @@ const appointmentSchema = new mongoose.Schema(
     },
     notes: { type: String, default: '' },
     totalPrice: { type: Number, required: false, default: 0 },
+    originalPrice: { type: Number, default: 0 },
+    discountPercent: { type: Number, default: 0 },
+    discountReason: { type: String, enum: ['birthday'], default: null },
+    birthdayDiscountYear: { type: Number, default: null },
     cancelledAt: { type: Date },
     cancelReason: { type: String }
   },
@@ -26,6 +30,17 @@ appointmentSchema.index(
   {
     unique: true,
     partialFilterExpression: { status: { $in: ['pending', 'confirmed', 'completed'] } }
+  }
+);
+
+appointmentSchema.index(
+  { userId: 1, birthdayDiscountYear: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      birthdayDiscountYear: { $type: 'number' },
+      status: { $in: ['pending', 'confirmed', 'completed'] }
+    }
   }
 );
 

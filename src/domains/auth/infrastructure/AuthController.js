@@ -16,13 +16,14 @@ export class AuthController {
     this.registerUseCase = useCases.auth.register();
     this.loginUseCase = useCases.auth.login();
     this.searchUsersUseCase = useCases.auth.searchUsers();
+    this.setBirthdayUseCase = useCases.auth.setBirthday();
     this.userRepository = repos.user();
   }
 
   async register(req, res) {
     try {
-      const { name, email, phone, password } = req.body;
-      const user = await this.registerUseCase.execute({ name, email, phone, password });
+      const { name, email, phone, password, birthday } = req.body;
+      const user = await this.registerUseCase.execute({ name, email, phone, password, birthday });
 
       const { passwordHash, ...userResponse } = user;
 
@@ -111,6 +112,20 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success({ message: 'FCM token registered' });
       res.status(statusCode).json(body);
     } catch (error) {
+      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
+      res.status(statusCode).json(body);
+    }
+  }
+
+  async setBirthday(req, res) {
+    try {
+      const userId = req.user.id;
+      const { birthday } = req.body;
+      const result = await this.setBirthdayUseCase.execute(userId, birthday);
+      const { statusCode, body } = ApiResponse.success(result);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      console.error('setBirthday error:', error);
       const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
       res.status(statusCode).json(body);
     }

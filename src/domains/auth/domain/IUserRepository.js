@@ -58,4 +58,13 @@ export class IUserRepository {
   async findAllWithFcmTokens() {
     throw new Error('Method not implemented');
   }
+
+  /**
+   * @param {string} userId
+   * @param {{ month: number, day: number } | null} birthday
+   * @returns {Promise<import('./User.entity').User>}
+   */
+  async setBirthday(userId, birthday) {
+    throw new Error('Method not implemented');
+  }
 }

@@ -78,6 +78,16 @@ export class IAppointmentRepository {
   }
 
   /**
+   * Count birthday discounts used by a user in a calendar year
+   * @param {string} userId
+   * @param {number} year
+   * @returns {Promise<number>}
+   */
+  async countBirthdayDiscountsByUserAndYear(userId, year) {
+    throw new Error('Not implemented');
+  }
+
+  /**
    * Count appointments by month
    * @param {string} month - Format YYYY-MM
    * @returns {Promise<number>}

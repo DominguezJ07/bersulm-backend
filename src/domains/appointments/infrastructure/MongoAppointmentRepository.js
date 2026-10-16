@@ -2,6 +2,7 @@ import { AppointmentModel } from './AppointmentModel.js';
 import { BlockedSlotModel } from './BlockedSlotModel.js';
 import { Appointment } from '../domain/Appointment.entity.js';
 import { IAppointmentRepository } from '../domain/IAppointmentRepository.js';
+import { SlotNotAvailable, BirthdayDiscountAlreadyUsed } from '../domain/AppointmentErrors.js';
 export class MongoAppointmentRepository extends IAppointmentRepository {
   async findById(id) {
     const doc = await AppointmentModel.findById(id).lean();
@@ -37,16 +38,21 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
       time: appointment.time,
       status: appointment.status,
       notes: appointment.notes,
-      totalPrice: appointment.totalPrice
+      totalPrice: appointment.totalPrice,
+      originalPrice: appointment.originalPrice,
+      discountPercent: appointment.discountPercent,
+      discountReason: appointment.discountReason,
+      birthdayDiscountYear: appointment.birthdayDiscountYear
     });
     try {
       const saved = await doc.save();
       return this._mapToEntity(saved.toObject());
     } catch (err) {
       if (err.code === 11000) {
-        const error = new Error('SLOT_ALREADY_TAKEN');
-        error.code = 11000;
-        throw error;
+        if (err.keyPattern?.birthdayDiscountYear) {
+          throw new BirthdayDiscountAlreadyUsed();
+        }
+        throw new SlotNotAvailable();
       }
       throw err;
     }
@@ -93,6 +99,14 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
     return AppointmentModel.countDocuments();
   }
 
+  async countBirthdayDiscountsByUserAndYear(userId, year) {
+    return AppointmentModel.countDocuments({
+      userId,
+      birthdayDiscountYear: year,
+      status: { $in: ['pending', 'confirmed', 'completed'] }
+    });
+  }
+
   async countByMonth(month) {
     return AppointmentModel.countDocuments({
       date: { $regex: `^${month}` }
@@ -134,6 +148,10 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
       status: doc.status,
       notes: doc.notes,
       totalPrice: doc.totalPrice,
+      originalPrice: doc.originalPrice,
+      discountPercent: doc.discountPercent || 0,
+      discountReason: doc.discountReason || null,
+      birthdayDiscountYear: doc.birthdayDiscountYear || null,
       createdAt: doc.createdAt,
       cancelledAt: doc.cancelledAt,
       cancelReason: doc.cancelReason

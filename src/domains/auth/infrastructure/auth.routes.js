@@ -5,7 +5,8 @@ import {
   validateLogin,
   validateRefreshToken,
   validateSearchUsers,
-  validateFcmToken
+  validateFcmToken,
+  validateBirthday
 } from '../../../shared/middlewares/validators.js';
 import { authMiddleware } from '../../../shared/middlewares/auth.middleware.js';
 import { adminMiddleware } from '../../../shared/middlewares/admin.middleware.js';
@@ -40,6 +41,8 @@ router.get('/users/search', authMiddleware, adminMiddleware, validateSearchUsers
 );
 
 router.put('/profile', authMiddleware, (req, res) => authController.updateProfile(req, res));
+
+router.patch('/profile/birthday', authMiddleware, validateBirthday, (req, res) => authController.setBirthday(req, res));
 
 router.put('/password', authMiddleware, (req, res) => authController.changePassword(req, res));
 
