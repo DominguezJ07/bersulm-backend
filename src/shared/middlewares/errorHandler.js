@@ -4,7 +4,26 @@ export const errorHandler = (err, req, res, next) => {
   const logger = req.log || console;
 
   if (err.statusCode) {
-    return res.status(err.statusCode).json({ success: false, message: err.message, code: err.name });
+    const code = Number.isInteger(err.statusCode) ? err.statusCode : parseInt(err.statusCode, 10) || 500;
+    return res.status(code).json({ success: false, message: err.message, code: err.name });
+  }
+
+  if (err.name === 'CastError' || err instanceof mongoose.Error.CastError) {
+    logger.warn({ err }, 'Cast error');
+    return res.status(400).json({ success: false, message: 'Identificador inválido', code: 'CastError' });
+  }
+
+  if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res
+        .status(413)
+        .json({ success: false, message: 'La imagen supera el tamaño permitido', code: 'LIMIT_FILE_SIZE' });
+    }
+    return res.status(400).json({ success: false, message: err.message || 'Error de archivo', code: err.code });
+  }
+
+  if (err.message && err.message.includes('Solo se permiten imágenes')) {
+    return res.status(400).json({ success: false, message: err.message, code: 'FileFilterError' });
   }
 
   if (err instanceof mongoose.Error.ValidationError) {
@@ -27,5 +46,5 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   logger.error({ err }, 'Unhandled error');
-  res.status(500).json({ success: false, message: 'Internal Server Error', code: 'InternalError' });
+  res.status(500).json({ success: false, message: 'Error interno del servidor', code: 'InternalError' });
 };

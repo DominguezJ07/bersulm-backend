@@ -6,10 +6,12 @@ export class RegisterUseCase {
   /**
    * @param {import('../domain/IUserRepository').IUserRepository} userRepository
    * @param {import('../../../shared/infrastructure/bcrypt/BcryptService.js').BcryptService} bcryptService
+   * @param {import('../domain/IMemberCodeGenerator').IMemberCodeGenerator} [memberCodeGenerator]
    */
-  constructor(userRepository, bcryptService) {
+  constructor(userRepository, bcryptService, memberCodeGenerator = null) {
     this.userRepository = userRepository;
     this.bcryptService = bcryptService;
+    this.memberCodeGenerator = memberCodeGenerator;
   }
 
   /**
@@ -31,11 +33,18 @@ export class RegisterUseCase {
 
     const passwordHash = await this.bcryptService.hash(password);
 
+    let memberCode = null;
+    if (this.memberCodeGenerator) {
+      memberCode = await this.memberCodeGenerator.next();
+    }
+
     const userProps = {
       name,
       email: normalizedEmail,
       phone,
-      passwordHash
+      passwordHash,
+      role: 'client',
+      memberCode
     };
 
     if (birthday !== undefined && birthday !== null) {

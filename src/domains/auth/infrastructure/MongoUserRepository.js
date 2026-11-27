@@ -35,6 +35,7 @@ export class MongoUserRepository extends IUserRepository {
       phone: user.phone,
       passwordHash: user.passwordHash,
       role: user.role,
+      memberCode: user.memberCode || null,
       isActive: user.isActive,
       avatar: user.avatar,
       birthday: user.birthday
@@ -64,8 +65,17 @@ export class MongoUserRepository extends IUserRepository {
   async search(query, limit = 50) {
     const filter = { role: 'client' };
     if (query) {
-      const regex = new RegExp(query, 'i');
-      filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+      const q = String(query).trim();
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      const orConditions = [{ name: regex }, { email: regex }, { phone: regex }];
+
+      if (q.toLowerCase().startsWith('bs')) {
+        orConditions.push({ memberCode: new RegExp('^' + escaped, 'i') });
+      } else {
+        orConditions.push({ memberCode: regex });
+      }
+      filter.$or = orConditions;
     }
     const docs = await UserModel.find(filter).limit(limit).lean();
     return docs.map((doc) => this._mapToEntity(doc));
@@ -93,6 +103,7 @@ export class MongoUserRepository extends IUserRepository {
       phone: doc.phone,
       passwordHash: doc.passwordHash,
       role: doc.role,
+      memberCode: doc.memberCode || null,
       isActive: doc.isActive,
       avatar: doc.avatar,
       birthday: doc.birthday || null,
@@ -102,7 +113,13 @@ export class MongoUserRepository extends IUserRepository {
   }
 
   async updateProfile(userId, data) {
-    const updated = await UserModel.findByIdAndUpdate(userId, { $set: data }, { new: true }).lean();
+    const allowed = {};
+    if (data.name !== undefined) allowed.name = data.name;
+    if (data.phone !== undefined) allowed.phone = data.phone;
+    if (data.avatar !== undefined) allowed.avatar = data.avatar;
+    if (data.birthday !== undefined) allowed.birthday = data.birthday;
+
+    const updated = await UserModel.findByIdAndUpdate(userId, { $set: allowed }, { new: true }).lean();
     if (!updated) throw new Error('Usuario no encontrado');
     return updated;
   }
@@ -121,5 +138,153 @@ export class MongoUserRepository extends IUserRepository {
     const doc = await UserModel.findByIdAndUpdate(userId, update, { new: true }).lean();
     if (!doc) throw new Error('Usuario no encontrado');
     return this._mapToEntity(doc);
+  }
+
+  /**
+   * @param {string} userId
+   * @param {string} memberCode
+   * @returns {Promise<import('../domain/User.entity').User>}
+   */
+  async assignMemberCodeIfMissing(userId, memberCode) {
+    const updated = await UserModel.findOneAndUpdate(
+      {
+        _id: userId,
+        $or: [{ memberCode: null }, { memberCode: { $exists: false } }]
+      },
+      { $set: { memberCode } },
+      { returnDocument: 'after' }
+    ).lean();
+
+    if (!updated) {
+      return await this.findById(userId);
+    }
+    return this._mapToEntity(updated);
+  }
+
+  /**
+   * @param {object} params
+   * @returns {Promise<{ users: import('../domain/User.entity').User[], total: number }>}
+   */
+  async findClientsPaginated({ q, status = 'all', sort = 'recent', skip = 0, limit = 20 } = {}) {
+    const filter = { role: 'client' };
+
+    if (status === 'active') {
+      filter.isActive = true;
+    } else if (status === 'blocked') {
+      filter.isActive = false;
+    }
+
+    if (q) {
+      const escaped = String(q)
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$or = [{ name: regex }, { email: regex }, { phone: regex }, { memberCode: regex }];
+    }
+
+    let sortObj = { createdAt: -1 };
+    if (sort === 'name') {
+      sortObj = { name: 1 };
+    } else if (sort === 'code') {
+      sortObj = { memberCode: 1 };
+    }
+
+    if (sort === 'visits') {
+      // Ordenamiento por visitas mediante $lookup global con loyalty_cards
+      const pipeline = [
+        { $match: filter },
+        {
+          $lookup: {
+            from: 'loyalty_cards',
+            localField: '_id',
+            foreignField: 'userId',
+            as: 'loyalty'
+          }
+        },
+        {
+          $unwind: {
+            path: '$loyalty',
+            preserveNullAndEmptyArrays: true
+          }
+        },
+        {
+          $sort: {
+            'loyalty.totalVisits': -1,
+            createdAt: -1
+          }
+        },
+        { $skip: skip },
+        { $limit: limit }
+      ];
+
+      const [docs, total] = await Promise.all([UserModel.aggregate(pipeline), UserModel.countDocuments(filter)]);
+
+      return {
+        users: docs.map((doc) => this._mapToEntity(doc)),
+        total
+      };
+    }
+
+    const [docs, total] = await Promise.all([
+      UserModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
+      UserModel.countDocuments(filter)
+    ]);
+
+    return {
+      users: docs.map((doc) => this._mapToEntity(doc)),
+      total
+    };
+  }
+
+  /**
+   * @param {Date} [startOfMonth]
+   * @returns {Promise<{ totalClients: number, newThisMonth: number, blocked: number, missingCodes: number }>}
+   */
+  async countClientsSummary(startOfMonth = new Date()) {
+    const [totalClients, newThisMonth, blocked, missingCodes] = await Promise.all([
+      UserModel.countDocuments({ role: 'client' }),
+      UserModel.countDocuments({ role: 'client', createdAt: { $gte: startOfMonth } }),
+      UserModel.countDocuments({ role: 'client', isActive: false }),
+      UserModel.countDocuments({
+        role: 'client',
+        $or: [{ memberCode: null }, { memberCode: { $exists: false } }]
+      })
+    ]);
+
+    return {
+      totalClients,
+      newThisMonth,
+      blocked,
+      missingCodes
+    };
+  }
+
+  /**
+   * @param {string} id
+   * @param {boolean} isActive
+   * @returns {Promise<import('../domain/User.entity').User | null>}
+   */
+  async setActive(id, isActive) {
+    const updated = await UserModel.findByIdAndUpdate(
+      id,
+      { $set: { isActive: Boolean(isActive) } },
+      { returnDocument: 'after' }
+    ).lean();
+
+    return updated ? this._mapToEntity(updated) : null;
+  }
+
+  /**
+   * @returns {Promise<import('../domain/User.entity').User[]>}
+   */
+  async findClientsWithoutCode() {
+    const docs = await UserModel.find({
+      role: 'client',
+      $or: [{ memberCode: null }, { memberCode: { $exists: false } }]
+    })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return docs.map((doc) => this._mapToEntity(doc));
   }
 }

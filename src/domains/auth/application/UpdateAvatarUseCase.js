@@ -1,3 +1,5 @@
+import { ValidationError } from '../../../shared/domain/DomainError.js';
+
 export class UpdateAvatarUseCase {
   constructor(userRepository) {
     this.userRepository = userRepository;
@@ -5,12 +7,12 @@ export class UpdateAvatarUseCase {
 
   async execute({ userId, buffer, mimetype }) {
     if (!buffer || buffer.length === 0) {
-      throw new Error('No se recibió ninguna imagen');
+      throw new ValidationError('No se recibió ninguna imagen');
     }
 
     // Verificar tamaño máximo — 2MB en Base64
     if (buffer.length > 2 * 1024 * 1024) {
-      throw new Error('La imagen no puede superar 2MB');
+      throw new ValidationError('La imagen no puede superar 2MB');
     }
 
     // Convertir buffer a Base64 Data URL

@@ -1,4 +1,7 @@
 import { generateSlots } from '../../../shared/domain/SlotsHelper.js';
+import { nowInTimezone } from '../../../shared/domain/timezone.js';
+import { ValidationError } from '../../../shared/domain/DomainError.js';
+import env from '../../../config/env.js';
 
 export class GetAvailableSlotsUseCase {
   /**
@@ -13,13 +16,36 @@ export class GetAvailableSlotsUseCase {
    * @returns {Promise<string[]>}
    */
   async execute(date) {
+    if (!date || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new ValidationError('Fecha inválida');
+    }
+
+    const [y, m, d] = date.split('-').map(Number);
+    const parsedDate = new Date(y, m - 1, d);
+    if (parsedDate.getFullYear() !== y || parsedDate.getMonth() !== m - 1 || parsedDate.getDate() !== d) {
+      throw new ValidationError('Fecha inválida');
+    }
+
+    const tz = env.APP_TIMEZONE || 'America/Bogota';
+    const { date: todayDate, time: nowTime } = nowInTimezone(tz);
+
     const allSlots = generateSlots();
 
     const appointments = await this.appointmentRepository.findByDate(date);
     const bookedSlots = appointments.filter((a) => a.status !== 'cancelled').map((a) => a.time);
-
     const blockedSlots = await this.appointmentRepository.findBlockedSlots(date);
 
-    return allSlots.filter((slot) => !bookedSlots.includes(slot) && !blockedSlots.includes(slot));
+    let available = allSlots.filter((slot) => !bookedSlots.includes(slot) && !blockedSlots.includes(slot));
+
+    if (date === todayDate) {
+      const [nowH, nowM] = nowTime.split(':').map(Number);
+      const minAllowedMinutes = nowH * 60 + nowM + 15;
+      available = available.filter((slot) => {
+        const [slotH, slotM] = slot.split(':').map(Number);
+        return slotH * 60 + slotM > minAllowedMinutes;
+      });
+    }
+
+    return available;
   }
 }

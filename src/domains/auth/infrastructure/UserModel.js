@@ -14,11 +14,17 @@ const userSchema = new mongoose.Schema(
       day: { type: Number, min: 1, max: 31 },
       _id: false
     },
+    memberCode: { type: String, default: null, immutable: true },
     fcmTokens: [{ type: String }]
   },
   {
     timestamps: true
   }
 );
+
+userSchema.index({ memberCode: 1 }, { unique: true, partialFilterExpression: { memberCode: { $type: 'string' } } });
+
+userSchema.index({ role: 1, createdAt: -1 });
+userSchema.index({ role: 1, name: 1 });
 
 export const UserModel = mongoose.model('User', userSchema);

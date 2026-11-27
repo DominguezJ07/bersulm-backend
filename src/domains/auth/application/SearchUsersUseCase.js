@@ -4,13 +4,14 @@ export class SearchUsersUseCase {
   }
 
   async execute(query) {
-    const users = await this.userRepository.search(query.trim());
+    const users = await this.userRepository.search((query || '').trim());
     return users.map((user) => ({
       id: user._id.toString(),
       name: user.name,
       email: user.email,
       phone: user.phone,
-      role: user.role
+      role: user.role,
+      memberCode: user.memberCode || null
     }));
   }
 }

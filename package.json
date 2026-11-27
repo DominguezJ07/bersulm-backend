@@ -15,6 +15,9 @@
     "seed": "node src/database/seeders/seed.js",
     "seed:fix-corte": "node src/database/seeders/repair-corte-loyalty.js",
     "seed:raffle": "node src/database/seeders/raffle-seed.js",
+    "migrate:roster": "node src/database/migrations/2026-10-raffle-roster.js",
+    "migrate:member-codes": "node src/database/migrations/2026-10-member-codes.js",
+    "migrate:loyalty-version": "node scripts/migrate-loyalty-version.js",
     "commit": "git add . && git commit --no-edit",
     "push": "git add . && git commit --no-edit && git push origin HEAD",
     "prepare": "husky || true"

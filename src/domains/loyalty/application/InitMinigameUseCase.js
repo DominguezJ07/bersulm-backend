@@ -1,4 +1,5 @@
 import { LoyaltyCardNotFound, NoLoyaltyRewardsAvailable } from '../domain/LoyaltyErrors.js';
+import { ValidationError } from '../../../shared/domain/DomainError.js';
 
 const REWARD_TYPE_WEIGHTS = {
   bebida: 30,
@@ -20,7 +21,7 @@ export class InitMinigameUseCase {
   async execute(userId) {
     const card = await this.loyaltyRepository.findByUserId(userId);
     if (!card) throw new LoyaltyCardNotFound();
-    if (card.status !== 'reward_pending') throw new Error('No hay premio pendiente');
+    if (card.status !== 'reward_pending') throw new ValidationError('No hay premio pendiente');
     if (card.minigameCards && card.minigameCards.length > 0) {
       return this._buildResponse(card);
     }

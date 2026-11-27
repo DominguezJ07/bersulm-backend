@@ -48,4 +48,13 @@ export class IServiceRepository {
   async delete(id) {
     throw new Error('Method not implemented');
   }
+
+  /**
+   * @param {string} _id
+   * @param {number} _leaguePoints
+   * @returns {Promise<import('./Service.entity').Service | null>}
+   */
+  async updateLeaguePoints(_id, _leaguePoints) {
+    throw new Error('Method not implemented');
+  }
 }

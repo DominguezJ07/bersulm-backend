@@ -53,6 +53,27 @@ export class IAppointmentRepository {
   }
 
   /**
+   * Updates status atomically if current status matches expectedStatus
+   * @param {string} id
+   * @param {string|string[]} expectedStatus
+   * @param {string} newStatus
+   * @param {Object} [additionalFields]
+   * @returns {Promise<import('./Appointment.entity').Appointment | null>}
+   */
+  async updateStatusIfCurrent(id, expectedStatus, newStatus, additionalFields = {}) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string} id
+   * @param {number} points
+   * @returns {Promise<import('./Appointment.entity').Appointment | null>}
+   */
+  async setLeaguePointsAwarded(id, points) {
+    throw new Error('Not implemented');
+  }
+
+  /**
    * @param {string} id
    * @param {string} [reason]
    * @returns {Promise<import('./Appointment.entity').Appointment | null>}
@@ -105,11 +126,66 @@ export class IAppointmentRepository {
   }
 
   /**
-   * Find all appointments with pagination (admin only)
-   * @param {{ skip?: number, limit?: number, status?: string|null }} options
+   * Count appointments by date excluding cancelled
+   * @param {string} date - Format YYYY-MM-DD
+   * @returns {Promise<number>}
+   */
+  async countByDate(date) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * Find all appointments with pagination and filters (admin only)
+   * @param {{ skip?: number, limit?: number, status?: string|null, date?: string|null, userIds?: string[]|null, sort?: string }} [options]
    * @returns {Promise<{ appointments: Object[], total: number }>}
    */
   async findAll(options) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string[]} userIds
+   * @param {string} [refDate]
+   * @param {string} [refTime]
+   * @returns {Promise<Map<string, { appointmentsTotal: number, completed: number, lastVisitDate: string|null, nextAppointment: { date: string, time: string }|null }>>}
+   */
+  async statsByUserIds(userIds, refDate, refTime) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string} userId
+   * @param {string} [refDate]
+   * @param {string} [refTime]
+   * @returns {Promise<{ appointmentsTotal: number, completed: number, cancelled: number, pending: number, totalSpent: number, lastVisitDate: string|null, nextAppointment: { date: string, time: string }|null }>}
+   */
+  async statsForUser(userId, refDate, refTime) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string} userId
+   * @param {number} [limit]
+   * @returns {Promise<Array<{ _id: string, date: string, time: string, status: string, serviceName: string, totalPrice: number, discountReason: string|null }>>}
+   */
+  async findRecentByUser(userId, limit = 20) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string} id
+   * @param {boolean} value
+   * @returns {Promise<import('./Appointment.entity').Appointment | null>}
+   */
+  async setLoyaltyVisitAdded(id, value) {
+    throw new Error('Not implemented');
+  }
+
+  /**
+   * @param {string} sinceIso
+   * @returns {Promise<number>}
+   */
+  async countActiveClientsLast90Days(sinceIso) {
     throw new Error('Not implemented');
   }
 }

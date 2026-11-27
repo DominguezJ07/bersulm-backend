@@ -2,6 +2,7 @@
  * @typedef {Object} GalleryItemProps
  * @property {string} [_id]
  * @property {string} imageUrl
+ * @property {string} [publicId]
  * @property {string} title
  * @property {'todos' | 'cortes' | 'barba'} category
  * @property {boolean} [isActive]
@@ -18,6 +19,7 @@ export class GalleryItem {
   constructor(props) {
     this._id = props._id;
     this.imageUrl = props.imageUrl;
+    this.publicId = props.publicId || null;
     this.title = props.title;
     this.category = props.category;
     this.isActive = props.isActive !== undefined ? props.isActive : true;
@@ -34,6 +36,7 @@ export class GalleryItem {
   static create(props) {
     return new GalleryItem({
       ...props,
+      publicId: props.publicId || null,
       isActive: props.isActive !== undefined ? props.isActive : true,
       order: props.order || 0,
       createdAt: new Date(),

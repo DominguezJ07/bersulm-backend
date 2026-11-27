@@ -53,4 +53,25 @@ describe('GetAvailableSlotsUseCase', () => {
     expect(slots).not.toContain('12:00');
     expect(slots).not.toContain('12:30');
   });
+
+  it('should reject invalid date string or impossible date', async () => {
+    await expect(useCase.execute('invalid-date')).rejects.toThrow('Fecha inválida');
+    await expect(useCase.execute('2026-02-30')).rejects.toThrow('Fecha inválida');
+  });
+
+  it('should exclude past slots (+15 min) when date is today in America/Bogota', async () => {
+    const { nowInTimezone } = await import('../../src/shared/domain/timezone.js');
+    const { date: todayDate, time: nowTime } = nowInTimezone('America/Bogota');
+    mockRepository.findByDate.mockResolvedValue([]);
+    mockRepository.findBlockedSlots.mockResolvedValue([]);
+
+    const slots = await useCase.execute(todayDate);
+    const [h, m] = nowTime.split(':').map(Number);
+    const minMinutes = h * 60 + m + 15;
+
+    for (const slot of slots) {
+      const [sh, sm] = slot.split(':').map(Number);
+      expect(sh * 60 + sm).toBeGreaterThan(minMinutes);
+    }
+  });
 });

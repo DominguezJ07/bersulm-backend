@@ -12,6 +12,7 @@
  * @property {Array<{rewardId: string, rewardName: string, claimedAt: Date, usedAt?: Date|null}>} [claimedRewards]
  * @property {Date} [createdAt]
  * @property {Array<{position: number, rewardId: string|null, rewardName: string|null, isWinner: boolean, revealed: boolean}>} [minigameCards]
+ * @property {number} [version]
  */
 
 export class LoyaltyCard {
@@ -31,6 +32,7 @@ export class LoyaltyCard {
     this.claimedRewards = props.claimedRewards || [];
     this.createdAt = props.createdAt || new Date();
     this.minigameCards = props.minigameCards;
+    this.version = props.version ?? null;
   }
 
   /**

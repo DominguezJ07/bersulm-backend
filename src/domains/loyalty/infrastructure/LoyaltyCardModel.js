@@ -26,7 +26,8 @@ const loyaltyCardSchema = new mongoose.Schema(
         isWinner: { type: Boolean, default: false },
         revealed: { type: Boolean, default: false }
       }
-    ]
+    ],
+    version: { type: Number, default: 0 }
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

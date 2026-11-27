@@ -10,6 +10,7 @@ import {
   notifyAppointmentCancelledByAdmin
 } from '../../../shared/infrastructure/socket/SocketManager.js';
 import FirebaseService from '../../../shared/infrastructure/firebase/FirebaseService.js';
+import { sendError } from '../../../shared/infrastructure/http/sendError.js';
 
 async function sendPushToOwner(appointment, notification) {
   try {
@@ -32,6 +33,7 @@ export class AppointmentController {
     this.cancelAppointmentUseCase = useCases.appointments.cancel();
     this.getUserAppointmentsUseCase = useCases.appointments.getUserAppointments();
     this.getAppointmentStatsUseCase = useCases.appointments.getStats();
+    this.getAllAppointmentsUseCase = useCases.appointments.getAll();
     this.updateAppointmentStatusUseCase = useCases.appointments.updateStatus();
     this.quoteAppointmentUseCase = useCases.appointments.quote();
     this.getBirthdayPerkUseCase = useCases.appointments.birthdayPerk();
@@ -58,7 +60,6 @@ export class AppointmentController {
         notifyNewAppointment(populated || appointment);
 
         // Push notification a todos los admins
-        const { UserModel } = await import('../../auth/infrastructure/UserModel.js');
         const admins = await UserModel.find({
           role: 'admin',
           fcmTokens: { $exists: true, $not: { $size: 0 } }
@@ -89,8 +90,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.created(appointment);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -107,8 +107,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(quote);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -119,8 +118,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(perk);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -135,8 +133,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(slots);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -153,8 +150,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(appointment);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -169,8 +165,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.paginated(appointments, page, limit, total);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -180,35 +175,33 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(stats);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
   async getAllAppointments(req, res) {
     try {
-      const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 20;
+      const page = parseInt(req.query.page, 10) || 1;
+      const parsedLimit = parseInt(req.query.limit, 10) || 20;
+      const limit = Math.min(Math.max(parsedLimit, 1), 50);
       const status = req.query.status || null;
-      const skip = (page - 1) * limit;
+      const date = req.query.date || null;
+      const q = req.query.q || null;
+      const sort = req.query.sort || 'recent';
 
-      const filter = status ? { status } : {};
-      const [docs, total] = await Promise.all([
-        AppointmentModel.find(filter)
-          .sort({ createdAt: -1 })
-          .skip(skip)
-          .limit(limit)
-          .populate('userId', 'name email phone')
-          .populate('serviceId', 'name price durationMin')
-          .lean(),
-        AppointmentModel.countDocuments(filter)
-      ]);
+      const { appointments, total } = await this.getAllAppointmentsUseCase.execute({
+        page,
+        limit,
+        status,
+        date,
+        q,
+        sort
+      });
 
-      const { statusCode, body } = ApiResponse.paginated(docs, page, limit, total);
+      const { statusCode, body } = ApiResponse.paginated(appointments, page, limit, total);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -247,11 +240,28 @@ export class AppointmentController {
         });
       }
 
-      const { statusCode, body } = ApiResponse.success(populated);
+      const pts = updated.leaguePointsAwarded ?? populated?.leaguePointsAwarded ?? 0;
+      let message = 'Cita actualizada';
+      if (status === 'completed') {
+        const loyaltyVisitAdded = Boolean(updated.loyaltyVisitAdded ?? populated?.loyaltyVisitAdded);
+        message =
+          'Cita completada' + (loyaltyVisitAdded ? ' · +1 visita' : '') + (pts > 0 ? ` · +${pts} pts Liga` : '');
+      }
+
+      const responseData = populated || updated;
+      if (responseData) {
+        if (updated.leaguePointsAwarded !== undefined) {
+          responseData.leaguePointsAwarded = updated.leaguePointsAwarded;
+        }
+        if (updated.loyaltyVisitAdded !== undefined) {
+          responseData.loyaltyVisitAdded = updated.loyaltyVisitAdded;
+        }
+      }
+
+      const { statusCode, body } = ApiResponse.success(responseData, 200, message);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -275,18 +285,27 @@ export class AppointmentController {
         });
       }
 
-      const updated = await AppointmentModel.findByIdAndUpdate(
-        id,
+      const updated = await AppointmentModel.findOneAndUpdate(
+        { _id: id, status: appointment.status },
         {
-          status: 'cancelled',
-          cancelledAt: new Date(),
-          cancelReason: reason || 'Cancelada por administrador'
+          $set: {
+            status: 'cancelled',
+            cancelledAt: new Date(),
+            cancelReason: reason || 'Cancelada por administrador'
+          }
         },
         { new: true }
       )
         .populate('userId', 'name email phone')
         .populate('serviceId', 'name price durationMin')
         .lean();
+
+      if (!updated) {
+        return res.status(409).json({
+          success: false,
+          message: 'La cita ya fue actualizada'
+        });
+      }
 
       notifyAppointmentCancelledByAdmin(updated);
       await sendPushToOwner(updated, {
@@ -301,8 +320,7 @@ export class AppointmentController {
       const { statusCode, body } = ApiResponse.success(updated);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 }

@@ -1,6 +1,7 @@
 import { LoyaltyCardModel } from './LoyaltyCardModel.js';
 import { LoyaltyCard } from '../domain/LoyaltyCard.entity.js';
 import { ILoyaltyRepository } from '../domain/ILoyaltyRepository.js';
+import { ConflictError } from '../../../shared/domain/DomainError.js';
 
 export class MongoLoyaltyRepository extends ILoyaltyRepository {
   async findByUserId(userId) {
@@ -24,13 +25,14 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
       rewardWon: card.rewardWon,
       claimedAt: card.claimedAt,
       claimedRewards: card.claimedRewards,
-      minigameCards: card.minigameCards
+      minigameCards: card.minigameCards,
+      version: card.version !== undefined ? card.version : 0
     });
     const saved = await doc.save();
     return this._mapToEntity(saved.toObject());
   }
 
-  async update(card) {
+  async update(card, extraConditions = {}) {
     const updateData = {
       visits: card.visits,
       totalVisits: card.totalVisits,
@@ -46,9 +48,44 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
       updateData.minigameCards = card.minigameCards;
     }
 
-    const updateOp = card.minigameCards ? { $set: updateData } : { $set: updateData, $unset: { minigameCards: 1 } };
+    const updateOp = card.minigameCards
+      ? { $set: updateData, $inc: { version: 1 } }
+      : { $set: updateData, $unset: { minigameCards: 1 }, $inc: { version: 1 } };
 
-    const updated = await LoyaltyCardModel.findByIdAndUpdate(card._id, updateOp, { new: true }).lean();
+    const query = { _id: card._id, ...extraConditions };
+    if (card.version === null || card.version === undefined || card.version === 0) {
+      query.$or = [{ version: card.version ?? 0 }, { version: { $exists: false } }];
+    } else if (card.version > 0) {
+      query.version = card.version;
+    }
+
+    const updated = await LoyaltyCardModel.findOneAndUpdate(query, updateOp, { new: true }).lean();
+    if (!updated) {
+      throw new ConflictError('La tarjeta cambió, intenta de nuevo');
+    }
+    return this._mapToEntity(updated);
+  }
+
+  async useReward(userId, rewardId) {
+    const updated = await LoyaltyCardModel.findOneAndUpdate(
+      {
+        userId,
+        claimedRewards: {
+          $elemMatch: { rewardId, usedAt: null }
+        }
+      },
+      {
+        $set: {
+          'claimedRewards.$[elem].usedAt': new Date()
+        },
+        $inc: { version: 1 }
+      },
+      {
+        arrayFilters: [{ 'elem.rewardId': rewardId, 'elem.usedAt': null }],
+        new: true
+      }
+    ).lean();
+
     return updated ? this._mapToEntity(updated) : null;
   }
 
@@ -73,6 +110,31 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
     return doc ? this._mapToEntity(doc) : null;
   }
 
+  async incrementVisit(userId) {
+    const doc = await LoyaltyCardModel.findOneAndUpdate(
+      { userId },
+      {
+        $inc: { visits: 1, totalVisits: 1, version: 1 },
+        $setOnInsert: { status: 'active', currentCycle: 1, claimedRewards: [] }
+      },
+      { new: true, upsert: true }
+    ).lean();
+    return this._mapToEntity(doc);
+  }
+
+  async markRewardPendingIfReached(userId, threshold = 5) {
+    const doc = await LoyaltyCardModel.findOneAndUpdate(
+      { userId, visits: { $gte: threshold }, status: { $ne: 'reward_pending' } },
+      {
+        $set: { status: 'reward_pending' },
+        $unset: { rewardId: 1, rewardWon: 1, minigameCards: 1 },
+        $inc: { version: 1 }
+      },
+      { new: true }
+    ).lean();
+    return doc ? this._mapToEntity(doc) : null;
+  }
+
   _mapToEntity(doc) {
     return new LoyaltyCard({
       _id: doc._id.toString(),
@@ -91,7 +153,14 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
         usedAt: r.usedAt || null
       })),
       createdAt: doc.createdAt,
-      minigameCards: doc.minigameCards
+      minigameCards: doc.minigameCards,
+      version: doc.version ?? null
     });
+  }
+
+  async findByUserIds(userIds = []) {
+    if (!userIds || userIds.length === 0) return [];
+    const docs = await LoyaltyCardModel.find({ userId: { $in: userIds } }).lean();
+    return docs.map((d) => this._mapToEntity(d));
   }
 }

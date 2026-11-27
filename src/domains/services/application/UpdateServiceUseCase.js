@@ -19,7 +19,23 @@ export class UpdateServiceUseCase {
       throw new ServiceNotFound();
     }
 
-    Object.assign(service, updateData);
+    const allowedFields = [
+      'name',
+      'description',
+      'price',
+      'durationMin',
+      'icon',
+      'category',
+      'isActive',
+      'order',
+      'leaguePoints'
+    ];
+
+    for (const key of allowedFields) {
+      if (updateData[key] !== undefined) {
+        service[key] = updateData[key];
+      }
+    }
     service.updatedAt = new Date();
 
     return await this.serviceRepository.update(service);

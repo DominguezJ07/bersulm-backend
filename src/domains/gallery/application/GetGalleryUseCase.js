@@ -12,12 +12,11 @@ export class GetGalleryUseCase {
    */
   async execute(category) {
     const items = await this.galleryRepository.findAll();
-    const activeItems = items.filter(item => item.isActive);
+    const activeItems = items.filter((item) => item.isActive);
 
-    const filtered = category && category !== 'todos'
-      ? activeItems.filter(item => item.category === category)
-      : activeItems;
+    const filtered =
+      category && category !== 'todos' ? activeItems.filter((item) => item.category === category) : activeItems;
 
-    return filtered.sort((a, b) => a.order - b.order);
+    return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
 }

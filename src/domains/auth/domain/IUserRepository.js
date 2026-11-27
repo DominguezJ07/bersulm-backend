@@ -67,4 +67,45 @@ export class IUserRepository {
   async setBirthday(userId, birthday) {
     throw new Error('Method not implemented');
   }
+
+  /**
+   * @param {string} userId
+   * @param {string} memberCode
+   * @returns {Promise<import('./User.entity').User | null>}
+   */
+  async assignMemberCodeIfMissing(userId, memberCode) {
+    throw new Error('Method not implemented');
+  }
+
+  /**
+   * @param {object} params
+   * @returns {Promise<{ users: import('./User.entity').User[], total: number }>}
+   */
+  async findClientsPaginated(params) {
+    throw new Error('Method not implemented');
+  }
+
+  /**
+   * @param {Date} [startOfMonth]
+   * @returns {Promise<{ totalClients: number, newThisMonth: number, blocked: number, missingCodes: number }>}
+   */
+  async countClientsSummary(startOfMonth) {
+    throw new Error('Method not implemented');
+  }
+
+  /**
+   * @param {string} id
+   * @param {boolean} isActive
+   * @returns {Promise<import('./User.entity').User | null>}
+   */
+  async setActive(id, isActive) {
+    throw new Error('Method not implemented');
+  }
+
+  /**
+   * @returns {Promise<import('./User.entity').User[]>}
+   */
+  async findClientsWithoutCode() {
+    throw new Error('Method not implemented');
+  }
 }

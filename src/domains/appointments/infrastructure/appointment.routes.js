@@ -5,7 +5,11 @@ import { adminMiddleware } from '../../../shared/middlewares/admin.middleware.js
 import {
   validateCreateAppointment,
   validateCancelAppointment,
-  validateQuoteAppointment
+  validateQuoteAppointment,
+  validateAdminAppointmentsQuery,
+  validateMongoIdParam,
+  validateUpdateAppointmentStatus,
+  validateCancelAdminAppointment
 } from '../../../shared/middlewares/validators.js';
 
 const router = Router();
@@ -19,14 +23,22 @@ router.get('/birthday-perk', authMiddleware, (req, res) => controller.birthdayPe
 
 router.get('/user', authMiddleware, (req, res) => controller.getUserAppointments(req, res));
 
+router.get('/stats', authMiddleware, adminMiddleware, (req, res) => controller.getStats(req, res));
+
+router.get('/all', authMiddleware, adminMiddleware, validateAdminAppointmentsQuery, (req, res) =>
+  controller.getAllAppointments(req, res)
+);
+
 router.post('/', authMiddleware, validateCreateAppointment, (req, res) => controller.create(req, res));
 
 router.put('/:id/cancel', authMiddleware, validateCancelAppointment, (req, res) => controller.cancel(req, res));
 
-router.get('/all', authMiddleware, adminMiddleware, (req, res) => controller.getAllAppointments(req, res));
+router.patch('/:id/status', authMiddleware, adminMiddleware, validateUpdateAppointmentStatus, (req, res) =>
+  controller.updateStatus(req, res)
+);
 
-router.patch('/:id/status', authMiddleware, adminMiddleware, (req, res) => controller.updateStatus(req, res));
-
-router.patch('/:id/cancel-admin', authMiddleware, adminMiddleware, (req, res) => controller.cancelAsAdmin(req, res));
+router.patch('/:id/cancel-admin', authMiddleware, adminMiddleware, validateCancelAdminAppointment, (req, res) =>
+  controller.cancelAsAdmin(req, res)
+);
 
 export default router;

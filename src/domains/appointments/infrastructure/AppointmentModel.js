@@ -18,7 +18,9 @@ const appointmentSchema = new mongoose.Schema(
     discountReason: { type: String, enum: ['birthday'], default: null },
     birthdayDiscountYear: { type: Number, default: null },
     cancelledAt: { type: Date },
-    cancelReason: { type: String }
+    cancelReason: { type: String },
+    leaguePointsAwarded: { type: Number, default: null },
+    loyaltyVisitAdded: { type: Boolean, default: false }
   },
   {
     timestamps: true
@@ -43,5 +45,7 @@ appointmentSchema.index(
     }
   }
 );
+
+appointmentSchema.index({ userId: 1, date: -1 });
 
 export const AppointmentModel = mongoose.model('Appointment', appointmentSchema);

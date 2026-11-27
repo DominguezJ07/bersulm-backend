@@ -1,49 +1,94 @@
 import { randomInt } from 'node:crypto';
-import { RaffleNotFound, RaffleNotYetFinished } from '../domain/RaffleErrors.js';
 import { ForbiddenError } from '../../../shared/domain/DomainError.js';
+import {
+  RaffleNotFound,
+  RaffleAlreadyCompleted,
+  RaffleNotActive,
+  RaffleNotYetFinished,
+  RaffleNoParticipants
+} from '../domain/RaffleErrors.js';
 
 export class SpinRaffleUseCase {
   /**
    * @param {import('../domain/IRaffleRepository').IRaffleRepository} raffleRepository
+   * @param {import('../domain/IRosterRepository').IRosterRepository} rosterRepository
    */
-  constructor(raffleRepository) {
+  constructor(raffleRepository, rosterRepository) {
     this.raffleRepository = raffleRepository;
+    this.rosterRepository = rosterRepository;
   }
 
-  /**
-   * @param {Object} user
-   * @param {'client' | 'admin'} user.role
-   * @param {string} raffleId
-   * @returns {Promise<import('../domain/Raffle.entity').Raffle>}
-   */
-  async execute(user, raffleId) {
-    if (!user || user.role !== 'admin') {
+  async execute(id, adminUser) {
+    if (!adminUser || adminUser.role !== 'admin') {
       throw new ForbiddenError('Admin privileges required');
     }
 
-    const raffle = await this.raffleRepository.findByIdWithParticipants(raffleId);
+    const raffle = await this.raffleRepository.findById(id);
     if (!raffle) {
       throw new RaffleNotFound();
     }
 
-    if (raffle.status !== 'completed' && new Date(raffle.raffleDate).getTime() > Date.now()) {
+    if (raffle.status === 'completed') {
+      throw new RaffleAlreadyCompleted();
+    }
+
+    if (raffle.status === 'cancelled') {
+      throw new RaffleNotActive('El sorteo está cancelado');
+    }
+
+    if (raffle.status !== 'active') {
+      throw new RaffleNotActive();
+    }
+
+    const now = Date.now();
+    const raffleTime = new Date(raffle.raffleDate).getTime();
+    if (raffleTime > now) {
       throw new RaffleNotYetFinished();
     }
 
-    const pool = await this.raffleRepository.getParticipantPool(raffleId);
-
-    if (pool.length === 0) {
-      raffle.status = 'completed';
-      raffle.winnerId = null;
-      return await this.raffleRepository.update(raffle);
+    const activeParticipants = await this.rosterRepository.findActive();
+    if (!activeParticipants || activeParticipants.length === 0) {
+      throw new RaffleNoParticipants('Agrega al menos un participante activo a la lista');
     }
 
-    const randomIndex = randomInt(pool.length);
-    const winner = pool[randomIndex];
+    const pool = activeParticipants.map((p) => ({
+      participantId: p._id.toString(),
+      name: p.name,
+      userId: p.userId ? p.userId.toString() : null,
+      memberCode: p.memberCode || null
+    }));
 
-    raffle.winnerId = winner.userId || null;
-    raffle.status = 'completed';
+    const winnerIndex = randomInt(pool.length);
+    const winner = pool[winnerIndex];
 
-    return await this.raffleRepository.update(raffle);
+    const draw = {
+      spunAt: new Date(now),
+      spunBy: adminUser.id || adminUser._id,
+      winnerIndex,
+      poolSnapshot: pool.map(({ participantId, name, memberCode }) => ({
+        participantId,
+        name,
+        memberCode: memberCode || null
+      }))
+    };
+
+    const winnerData = {
+      participantId: winner.participantId,
+      name: winner.name,
+      userId: winner.userId || null,
+      memberCode: winner.memberCode || null
+    };
+
+    const updated = await this.raffleRepository.completeDraw(id, {
+      winner: winnerData,
+      winnerId: winner.userId || null,
+      draw
+    });
+
+    if (!updated) {
+      throw new RaffleAlreadyCompleted();
+    }
+
+    return { raffle: updated, winnerIndex, pool };
   }
 }

@@ -3,6 +3,7 @@
  * @property {string} [_id]
  * @property {string} userId
  * @property {string} serviceId
+ * @property {{ _id: string, name: string, category?: string, durationMin?: number } | null} [service]
  * @property {string} date - Format YYYY-MM-DD
  * @property {string} time - Format HH:mm
  * @property {'pending' | 'confirmed' | 'cancelled' | 'completed'} [status]
@@ -15,6 +16,8 @@
  * @property {Date} [createdAt]
  * @property {Date} [cancelledAt]
  * @property {string} [cancelReason]
+ * @property {number | null} [leaguePointsAwarded]
+ * @property {boolean} [loyaltyVisitAdded]
  */
 
 export class Appointment {
@@ -25,6 +28,7 @@ export class Appointment {
     this._id = props._id;
     this.userId = props.userId;
     this.serviceId = props.serviceId;
+    this.service = props.service || null;
     this.date = props.date;
     this.time = props.time;
     this.status = props.status || 'pending';
@@ -37,6 +41,8 @@ export class Appointment {
     this.createdAt = props.createdAt || new Date();
     this.cancelledAt = props.cancelledAt;
     this.cancelReason = props.cancelReason;
+    this.leaguePointsAwarded = props.leaguePointsAwarded !== undefined ? props.leaguePointsAwarded : null;
+    this.loyaltyVisitAdded = props.loyaltyVisitAdded !== undefined ? Boolean(props.loyaltyVisitAdded) : false;
   }
 
   /**
@@ -47,6 +53,8 @@ export class Appointment {
     return new Appointment({
       ...props,
       status: 'pending',
+      leaguePointsAwarded: null,
+      loyaltyVisitAdded: false,
       createdAt: new Date()
     });
   }

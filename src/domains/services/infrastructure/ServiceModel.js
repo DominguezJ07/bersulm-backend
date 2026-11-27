@@ -13,7 +13,8 @@ const serviceSchema = new mongoose.Schema(
       required: true
     },
     isActive: { type: Boolean, default: true },
-    order: { type: Number, default: 0 }
+    order: { type: Number, default: 0 },
+    leaguePoints: { type: Number, min: 0, max: 1000, default: 0 }
   },
   {
     timestamps: true

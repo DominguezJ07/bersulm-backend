@@ -9,6 +9,7 @@
  * @property {'corte' | 'barba' | 'color' | 'extra'} category
  * @property {boolean} [isActive]
  * @property {number} [order]
+ * @property {number} [leaguePoints]
  * @property {Date} [createdAt]
  * @property {Date} [updatedAt]
  */
@@ -27,6 +28,7 @@ export class Service {
     this.category = props.category;
     this.isActive = props.isActive !== undefined ? props.isActive : true;
     this.order = props.order || 0;
+    this.leaguePoints = props.leaguePoints !== undefined ? props.leaguePoints : 0;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
   }
@@ -41,6 +43,7 @@ export class Service {
       ...props,
       isActive: props.isActive !== undefined ? props.isActive : true,
       order: props.order || 0,
+      leaguePoints: props.leaguePoints !== undefined ? props.leaguePoints : 0,
       createdAt: new Date(),
       updatedAt: new Date()
     });

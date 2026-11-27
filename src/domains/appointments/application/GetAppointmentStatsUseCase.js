@@ -1,21 +1,26 @@
+import { todayInTimezone } from '../../../shared/domain/dateUtils.js';
+import env from '../../../config/env.js';
+
 export class GetAppointmentStatsUseCase {
   constructor(appointmentRepository) {
     this.appointmentRepository = appointmentRepository;
   }
 
   async execute() {
-    const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const today = todayInTimezone(env.APP_TIMEZONE);
+    const currentMonth = `${today.year}-${String(today.month).padStart(2, '0')}`;
 
-    const [total, thisMonth, byStatus] = await Promise.all([
+    const [total, thisMonth, todayCount, byStatus] = await Promise.all([
       this.appointmentRepository.countAll(),
       this.appointmentRepository.countByMonth(currentMonth),
+      this.appointmentRepository.countByDate(today.iso),
       this.appointmentRepository.countByStatus()
     ]);
 
     return {
       total,
       thisMonth,
+      today: todayCount,
       byStatus: {
         pending: byStatus.pending || 0,
         confirmed: byStatus.confirmed || 0,

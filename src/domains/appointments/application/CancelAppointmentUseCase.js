@@ -1,4 +1,7 @@
 import { AppointmentNotFound, CannotCancelPastAppointment } from '../domain/AppointmentErrors.js';
+import { ConflictError } from '../../../shared/domain/DomainError.js';
+import { nowInTimezone } from '../../../shared/domain/timezone.js';
+import env from '../../../config/env.js';
 
 export class CancelAppointmentUseCase {
   /**
@@ -23,17 +26,25 @@ export class CancelAppointmentUseCase {
       throw new CannotCancelPastAppointment();
     }
 
-    // Check if appointment is in the past (simplified)
-    const now = new Date();
-    const appDate = new Date(`${appointment.date}T${appointment.time}`);
-    if (appDate < now) {
+    // Compare string against string in APP_TIMEZONE, NO new Date(...)
+    const tz = env.APP_TIMEZONE || 'America/Bogota';
+    const { date: nowDate, time: nowTime } = nowInTimezone(tz);
+    const currentDateTime = `${nowDate}T${nowTime}`;
+    const appointmentDateTime = `${appointment.date}T${appointment.time}`;
+
+    if (appointmentDateTime < currentDateTime) {
       throw new CannotCancelPastAppointment();
     }
 
-    appointment.status = 'cancelled';
-    appointment.cancelledAt = new Date();
-    appointment.cancelReason = reason;
+    const updated = await this.appointmentRepository.updateStatusIfCurrent(id, appointment.status, 'cancelled', {
+      cancelledAt: new Date(),
+      cancelReason: reason || 'Cancelada por el cliente'
+    });
 
-    return await this.appointmentRepository.update(appointment);
+    if (!updated) {
+      throw new ConflictError('La cita ya fue actualizada');
+    }
+
+    return updated;
   }
 }

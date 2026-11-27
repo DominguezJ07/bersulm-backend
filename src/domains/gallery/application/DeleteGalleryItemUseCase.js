@@ -1,11 +1,14 @@
 import { GalleryItemNotFound, UnauthorizedGalleryAction } from '../domain/GalleryErrors.js';
+import CloudinaryService from '../../../shared/infrastructure/cloudinary/CloudinaryService.js';
 
 export class DeleteGalleryItemUseCase {
   /**
    * @param {import('../domain/IGalleryRepository').IGalleryRepository} galleryRepository
+   * @param {import('../../../shared/infrastructure/cloudinary/CloudinaryService').CloudinaryService} [cloudinaryService]
    */
-  constructor(galleryRepository) {
+  constructor(galleryRepository, cloudinaryService = CloudinaryService) {
     this.galleryRepository = galleryRepository;
+    this.cloudinaryService = cloudinaryService;
   }
 
   /**
@@ -22,6 +25,10 @@ export class DeleteGalleryItemUseCase {
     const galleryItem = await this.galleryRepository.findById(id);
     if (!galleryItem) {
       throw new GalleryItemNotFound();
+    }
+
+    if (galleryItem.publicId) {
+      await this.cloudinaryService.deleteByPublicId(galleryItem.publicId);
     }
 
     await this.galleryRepository.delete(id);

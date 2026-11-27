@@ -15,6 +15,8 @@ import rewardRoutes from './domains/rewards/infrastructure/reward.routes.js';
 import raffleRoutes from './domains/raffles/infrastructure/raffle.routes.js';
 import loyaltyRoutes from './domains/loyalty/infrastructure/loyalty.routes.js';
 import reviewRoutes from './domains/reviews/infrastructure/review.routes.js';
+import appearanceRoutes from './domains/appearance/infrastructure/appearance.routes.js';
+import leagueRoutes from './domains/league/infrastructure/league.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './config/swagger.js';
 
@@ -25,19 +27,17 @@ import mongoose from 'mongoose';
 
 const app = express();
 
+app.set('trust proxy', env.TRUST_PROXY);
+
 app.use(requestId);
 
 app.use(helmet());
 app.use(compression());
 
-const allowedOrigins = env.ALLOWED_ORIGINS
-  ? env.ALLOWED_ORIGINS.split(',')
-  : [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      'https://bersulm-frontend.vercel.app',
-      'https://bersulm-frontend-3ktfq2a30-dominguezj07s-projects.vercel.app'
-    ];
+const allowedOrigins = (env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 app.use(
@@ -54,7 +54,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(sanitize);
 app.use(
   hpp({
-    whitelist: ['date', 'category', 'type', 'status', 'page', 'limit', 'sort']
+    whitelist: ['date', 'category', 'type', 'status', 'page', 'limit', 'sort', 'q']
   })
 );
 
@@ -68,26 +68,27 @@ app.use('/api/v1', (req, res, next) => {
   next();
 });
 
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = env.NODE_ENV === 'production';
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isProduction ? 100 : 1000,
+  max: isProduction ? 600 : 1000,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many requests, please try again later' }
+  message: { success: false, message: 'Demasiadas solicitudes, por favor intenta más tarde' }
 });
 
 const authLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 20,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many login attempts, please try again later' }
+  message: { success: false, message: 'Demasiados intentos, por favor intenta más tarde' }
 });
 
 app.use('/api/v1/', apiLimiter);
 app.use('/api/v1/auth/login', authLimiter);
+app.use('/api/v1/auth/register', authLimiter);
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/services', serviceRoutes);
@@ -97,6 +98,8 @@ app.use('/api/v1/rewards', rewardRoutes);
 app.use('/api/v1/raffles', raffleRoutes);
 app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/appearance', appearanceRoutes);
+app.use('/api/v1/league', leagueRoutes);
 
 app.get('/api/v1/health', async (req, res) => {
   const dbState = mongoose.connection.readyState;
@@ -111,7 +114,9 @@ app.get('/api/v1/health', async (req, res) => {
   });
 });
 
-app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+if (!isProduction) {
+  app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
 
 app.use(errorHandler);
 

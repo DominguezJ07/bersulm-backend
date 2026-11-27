@@ -11,9 +11,20 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3000';
 const LOG_LEVEL = process.env.LOG_LEVEL || (NODE_ENV === 'production' ? 'info' : 'debug');
+const TRUST_PROXY =
+  process.env.TRUST_PROXY !== undefined && !isNaN(parseInt(process.env.TRUST_PROXY, 10))
+    ? parseInt(process.env.TRUST_PROXY, 10)
+    : NODE_ENV === 'production'
+      ? 2
+      : 0;
 const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
 const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
 const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
+let IMAGE_STORAGE = (process.env.IMAGE_STORAGE || 'inline').toLowerCase();
+if (IMAGE_STORAGE !== 'inline' && IMAGE_STORAGE !== 'cloudinary') {
+  console.warn(`IMAGE_STORAGE value '${IMAGE_STORAGE}' is not supported. Using 'inline'.`);
+  IMAGE_STORAGE = 'inline';
+}
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID;
 const FIREBASE_CLIENT_EMAIL = process.env.FIREBASE_CLIENT_EMAIL;
 const FIREBASE_PRIVATE_KEY = process.env.FIREBASE_PRIVATE_KEY;
@@ -48,9 +59,11 @@ export default {
   CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET,
+  IMAGE_STORAGE,
   FIREBASE_PROJECT_ID,
   FIREBASE_CLIENT_EMAIL,
   FIREBASE_PRIVATE_KEY,
   NODE_ENV,
+  TRUST_PROXY,
   TEST_MODE: process.env.TEST_MODE || 'false'
 };

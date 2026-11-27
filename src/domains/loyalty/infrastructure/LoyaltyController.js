@@ -2,6 +2,7 @@ import { useCases, repos } from '../../../shared/infrastructure/container.js';
 import { LoyaltyCard } from '../domain/LoyaltyCard.entity.js';
 import { ApiResponse } from '../../../shared/domain/ApiResponse.js';
 import { notifyLoyaltyUpdate } from '../../../shared/infrastructure/socket/SocketManager.js';
+import { sendError } from '../../../shared/infrastructure/http/sendError.js';
 
 export class LoyaltyController {
   constructor() {
@@ -25,8 +26,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(card);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -41,8 +41,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(card);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -52,8 +51,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(reward);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -64,8 +62,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(data);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -81,8 +78,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(result);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -98,8 +94,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(card);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -119,8 +114,7 @@ export class LoyaltyController {
       const { statusCode, body } = ApiResponse.success(card);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 }

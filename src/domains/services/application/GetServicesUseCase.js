@@ -7,12 +7,13 @@ export class GetServicesUseCase {
   }
 
   /**
+   * @param {Object} [options]
+   * @param {boolean} [options.includeInactive=false]
    * @returns {Promise<import('../domain/Service.entity').Service[]>}
    */
-  async execute() {
+  async execute({ includeInactive = false } = {}) {
     const services = await this.serviceRepository.findAll();
-    return services
-      .filter(service => service.isActive)
-      .sort((a, b) => a.order - b.order);
+    const filtered = includeInactive ? services : services.filter((service) => service.isActive);
+    return filtered.sort((a, b) => a.order - b.order);
   }
 }

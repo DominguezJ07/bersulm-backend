@@ -25,8 +25,12 @@ export class UseRewardUseCase {
       throw new RewardNotAvailable();
     }
 
-    claimedReward.usedAt = new Date();
+    if (typeof this.loyaltyRepository.useReward === 'function') {
+      const updated = await this.loyaltyRepository.useReward(userId, rewardId);
+      if (updated) return updated;
+    }
 
+    claimedReward.usedAt = new Date();
     return await this.loyaltyRepository.update(card);
   }
 }

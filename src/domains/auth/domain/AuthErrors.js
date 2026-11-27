@@ -17,3 +17,9 @@ export class UserAlreadyExists extends DomainError {
     super('A user with this email already exists', 409);
   }
 }
+
+export class AccountBlockedError extends DomainError {
+  constructor(message = 'Tu cuenta está bloqueada. Contacta a la barbería.') {
+    super(message, 403);
+  }
+}

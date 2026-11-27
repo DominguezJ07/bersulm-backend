@@ -86,7 +86,8 @@ const options = {
           properties: {
             _id: { type: 'string' },
             month: { type: 'string' },
-            status: { type: 'string', enum: ['active', 'completed'] },
+            status: { type: 'string', enum: ['active', 'completed', 'cancelled'] },
+            isTest: { type: 'boolean' },
             raffleDate: { type: 'string', format: 'date-time' },
             prize: {
               type: 'object',
@@ -96,7 +97,36 @@ const options = {
                 images: { type: 'array', items: { type: 'string' } }
               }
             },
-            participants: { type: 'array', items: { type: 'string' } }
+            winner: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                participantId: { type: 'string' },
+                name: { type: 'string' },
+                userId: { type: 'string', nullable: true }
+              }
+            },
+            draw: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                spunAt: { type: 'string', format: 'date-time' },
+                spunBy: { type: 'string' },
+                winnerIndex: { type: 'integer' },
+                poolSnapshot: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      participantId: { type: 'string' },
+                      name: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            },
+            phase: { type: 'string', enum: ['scheduled', 'ready', 'completed', 'cancelled'] },
+            participantCount: { type: 'integer' }
           }
         },
         LoyaltyCard: {
@@ -269,31 +299,171 @@ const options = {
           responses: { 201: { description: 'Reward created' } }
         }
       },
-      '/raffles/current': {
-        get: { tags: ['Raffles'], summary: 'Get current raffle', responses: { 200: { description: 'Current raffle' } } }
-      },
-      '/raffles/vote': {
-        post: {
-          tags: ['Raffles'],
-          summary: 'Vote for a reward',
-          security: [{ bearerAuth: [] }],
-          responses: { 201: { description: 'Vote registered' } }
-        }
-      },
-      '/raffles/votes': {
+      '/raffles/next': {
         get: {
           tags: ['Raffles'],
-          summary: 'Get raffle votes',
-          security: [{ bearerAuth: [] }],
-          responses: { 200: { description: 'Votes' } }
+          summary: 'Obtener próximo sorteo público con cuenta regresiva',
+          responses: { 200: { description: 'Próximo sorteo o fecha por defecto' } }
         }
       },
-      '/raffles/spin': {
-        post: {
+      '/raffles/current': {
+        get: {
           tags: ['Raffles'],
-          summary: 'Spin raffle winner',
+          summary: 'Obtener sorteo activo actual',
+          responses: { 200: { description: 'Sorteo activo actual' }, 404: { description: 'No hay sorteo activo' } }
+        }
+      },
+      '/raffles/history': {
+        get: {
+          tags: ['Raffles'],
+          summary: 'Historial de sorteos completados',
+          parameters: [
+            { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+            { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } }
+          ],
+          responses: { 200: { description: 'Historial de sorteos' } }
+        }
+      },
+      '/raffles/admin': {
+        get: {
+          tags: ['Raffles Admin'],
+          summary: 'Listar todos los sorteos con filtros',
           security: [{ bearerAuth: [] }],
-          responses: { 200: { description: 'Winner selected' } }
+          parameters: [
+            { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'completed', 'cancelled'] } },
+            { name: 'isTest', in: 'query', schema: { type: 'boolean' } },
+            { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+            { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } }
+          ],
+          responses: { 200: { description: 'Lista de sorteos' } }
+        },
+        post: {
+          tags: ['Raffles Admin'],
+          summary: 'Crear nuevo sorteo',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'multipart/form-data': {
+                schema: {
+                  type: 'object',
+                  required: ['name'],
+                  properties: {
+                    name: { type: 'string' },
+                    description: { type: 'string' },
+                    durationMinutes: { type: 'integer' },
+                    raffleDate: { type: 'string', format: 'date-time' },
+                    isTest: { type: 'boolean' },
+                    images: { type: 'array', items: { type: 'string', format: 'binary' } }
+                  }
+                }
+              }
+            }
+          },
+          responses: { 201: { description: 'Sorteo creado' } }
+        }
+      },
+      '/raffles/admin/{raffleId}': {
+        get: {
+          tags: ['Raffles Admin'],
+          summary: 'Obtener detalle de sorteo con participantes',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { 200: { description: 'Detalle del sorteo' } }
+        },
+        patch: {
+          tags: ['Raffles Admin'],
+          summary: 'Actualizar sorteo activo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { 200: { description: 'Sorteo actualizado' } }
+        },
+        delete: {
+          tags: ['Raffles Admin'],
+          summary: 'Eliminar sorteo (prueba, cancelado o activo sin girar)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            204: { description: 'Sorteo eliminado' },
+            409: { description: 'No se puede eliminar sorteo real completado' }
+          }
+        }
+      },
+      '/raffles/admin/{raffleId}/extend': {
+        patch: {
+          tags: ['Raffles Admin'],
+          summary: 'Extender fecha del sorteo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { type: 'object', properties: { minutes: { type: 'integer' } } } }
+            }
+          },
+          responses: { 200: { description: 'Fecha extendida' } }
+        }
+      },
+      '/raffles/admin/{raffleId}/cancel': {
+        post: {
+          tags: ['Raffles Admin'],
+          summary: 'Cancelar sorteo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            content: { 'application/json': { schema: { type: 'object', properties: { reason: { type: 'string' } } } } }
+          },
+          responses: { 200: { description: 'Sorteo cancelado' } }
+        }
+      },
+      '/raffles/admin/{raffleId}/participants': {
+        post: {
+          tags: ['Raffles Admin'],
+          summary: 'Agregar participantes a un sorteo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    names: { type: 'array', items: { type: 'string' } },
+                    userId: { type: 'string' }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Participantes procesados' },
+            409: { description: 'Lista de participantes cerrada' }
+          }
+        }
+      },
+      '/raffles/admin/{raffleId}/participants/{participantId}': {
+        delete: {
+          tags: ['Raffles Admin'],
+          summary: 'Eliminar participante de un sorteo',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'participantId', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: { 200: { description: 'Participante eliminado' } }
+        }
+      },
+      '/raffles/admin/{raffleId}/spin': {
+        post: {
+          tags: ['Raffles Admin'],
+          summary: 'Girar ruleta del sorteo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: 'raffleId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Ganador seleccionado' },
+            400: { description: 'Sorteo aún no finalizado o sin participantes' },
+            409: { description: 'Sorteo ya completado' }
+          }
         }
       },
       '/loyalty': {

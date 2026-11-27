@@ -8,6 +8,7 @@
  * @property {'client' | 'admin'} [role]
  * @property {boolean} [isActive]
  * @property {{ month: number, day: number } | null} [birthday]
+ * @property {string | null} [memberCode]
  * @property {Date} [createdAt]
  * @property {Date} [updatedAt]
  */
@@ -23,6 +24,7 @@ export class User {
     this.phone = props.phone;
     this.passwordHash = props.passwordHash;
     this.role = props.role || 'client';
+    this.memberCode = props.memberCode || null;
     this.isActive = props.isActive !== undefined ? props.isActive : true;
     this.avatar = props.avatar || null;
     this.birthday = props.birthday || null;

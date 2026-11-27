@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const galleryItemSchema = new mongoose.Schema(
   {
     imageUrl: { type: String, required: true },
+    publicId: { type: String, default: null },
     title: { type: String, required: true },
     category: { type: String, enum: ['todos', 'cortes', 'barba', 'cejas'], default: 'todos' },
     isActive: { type: Boolean, default: true },
@@ -15,6 +16,6 @@ const galleryItemSchema = new mongoose.Schema(
   }
 );
 
-galleryItemSchema.index({ category: 1, order: 1 });
+galleryItemSchema.index({ category: 1, createdAt: -1 });
 
 export const GalleryModel = mongoose.model('GalleryItem', galleryItemSchema);

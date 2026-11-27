@@ -38,4 +38,12 @@ export class IReviewRepository {
   async getAverageRating() {
     throw new Error('Not implemented');
   }
+
+  /**
+   * @param {string} userId
+   * @returns {Promise<Array<{ _id: string, rating: number, comment: string, status: string, createdAt: Date }>>}
+   */
+  async findByUser(userId) {
+    throw new Error('Not implemented');
+  }
 }

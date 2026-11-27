@@ -5,6 +5,7 @@ import { ApiResponse } from '../../../shared/domain/ApiResponse.js';
 import { UpdateProfileUseCase } from '../application/UpdateProfileUseCase.js';
 import { ChangePasswordUseCase } from '../application/ChangePasswordUseCase.js';
 import { UpdateAvatarUseCase } from '../application/UpdateAvatarUseCase.js';
+import { sendError } from '../../../shared/infrastructure/http/sendError.js';
 
 const userRepository = repos.user();
 const updateProfileUseCase = new UpdateProfileUseCase(userRepository);
@@ -17,6 +18,12 @@ export class AuthController {
     this.loginUseCase = useCases.auth.login();
     this.searchUsersUseCase = useCases.auth.searchUsers();
     this.setBirthdayUseCase = useCases.auth.setBirthday();
+    this.getCurrentUserUseCase = useCases.auth.getCurrentUser();
+    this.listClientsUseCase = useCases.auth.listClients();
+    this.getClientsSummaryUseCase = useCases.auth.getClientsSummary();
+    this.getClientDetailUseCase = useCases.auth.getClientDetail();
+    this.setClientStatusUseCase = useCases.auth.setClientStatus();
+    this.backfillMemberCodesUseCase = useCases.auth.backfillMemberCodes();
     this.userRepository = repos.user();
   }
 
@@ -25,13 +32,12 @@ export class AuthController {
       const { name, email, phone, password, birthday } = req.body;
       const user = await this.registerUseCase.execute({ name, email, phone, password, birthday });
 
-      const { passwordHash, ...userResponse } = user;
+      const { passwordHash, fcmTokens, ...userResponse } = user;
 
       const { statusCode, body } = ApiResponse.created(userResponse);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -40,13 +46,22 @@ export class AuthController {
       const { email, password } = req.body;
       const { user, token, refreshToken } = await this.loginUseCase.execute({ email, password });
 
-      const { passwordHash, ...userResponse } = user;
+      const { passwordHash, fcmTokens, ...userResponse } = user;
 
       const { statusCode, body } = ApiResponse.success({ user: userResponse, token, refreshToken });
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
+      return sendError(res, req, error);
+    }
+  }
+
+  async getMe(req, res) {
+    try {
+      const user = await this.getCurrentUserUseCase.execute(req.user.id);
+      const { statusCode, body } = ApiResponse.success(user);
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
     }
   }
 
@@ -57,29 +72,57 @@ export class AuthController {
         return res.status(400).json({ success: false, message: 'Refresh token is required' });
       }
 
-      const decoded = JwtService.verifyRefreshToken(refreshToken);
+      let decoded;
+      try {
+        decoded = JwtService.verifyRefreshToken(refreshToken);
+      } catch (_jwtError) {
+        return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+      }
 
-      const user = await this.userRepository.findByEmail(decoded.email);
+      const user = await this.userRepository.findById(decoded.id);
       if (!user) {
         return res.status(401).json({ success: false, message: 'User not found' });
+      }
+
+      if (user.isActive === false) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_BLOCKED',
+          message: 'Tu cuenta está bloqueada. Contacta a la barbería.'
+        });
       }
 
       const newAccessToken = JwtService.generateAccessToken({
         id: user._id.toString(),
         email: user.email,
-        role: user.role
+        role: user.role,
+        name: user.name
       });
 
       const newRefreshToken = JwtService.generateRefreshToken({
         id: user._id.toString(),
         email: user.email,
-        role: user.role
+        role: user.role,
+        name: user.name
       });
 
       const { statusCode, body } = ApiResponse.success({ token: newAccessToken, refreshToken: newRefreshToken });
-      res.status(statusCode).json(body);
+      return res.status(statusCode).json(body);
     } catch (error) {
-      res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+      if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError' || error.name === 'NotBeforeError') {
+        return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+      }
+
+      if (req.log?.error) {
+        req.log.error({ err: error }, 'Refresh token error');
+      } else {
+        console.error('Refresh token error:', error);
+      }
+
+      return res.status(503).json({
+        success: false,
+        message: 'Servicio no disponible, intenta de nuevo'
+      });
     }
   }
 
@@ -90,8 +133,7 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success(users);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -112,8 +154,7 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success({ message: 'FCM token registered' });
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -125,9 +166,7 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success(result);
       res.status(statusCode).json(body);
     } catch (error) {
-      console.error('setBirthday error:', error);
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -143,9 +182,7 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success(user);
       res.status(statusCode).json(body);
     } catch (error) {
-      console.error('updateProfile error:', error);
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -161,9 +198,7 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success(result);
       res.status(statusCode).json(body);
     } catch (error) {
-      console.error('changePassword error:', error);
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -184,9 +219,56 @@ export class AuthController {
       const { statusCode, body } = ApiResponse.success(user);
       res.status(statusCode).json(body);
     } catch (error) {
-      console.error('updateAvatar error:', error.message);
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
+      return sendError(res, req, error);
+    }
+  }
+
+  async listClients(req, res) {
+    try {
+      const response = await this.listClientsUseCase.execute(req.query);
+      res.status(response.statusCode).json(response.body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async getClientsSummary(req, res) {
+    try {
+      const result = await this.getClientsSummaryUseCase.execute();
+      const { statusCode, body } = ApiResponse.success(result);
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async getClientDetail(req, res) {
+    try {
+      const result = await this.getClientDetailUseCase.execute(req.params.userId);
+      const { statusCode, body } = ApiResponse.success(result);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async setClientStatus(req, res) {
+    try {
+      const result = await this.setClientStatusUseCase.execute(req.params.userId, req.body);
+      const { statusCode, body } = ApiResponse.success(result);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async backfillMemberCodes(req, res) {
+    try {
+      const result = await this.backfillMemberCodesUseCase.execute();
+      const { statusCode, body } = ApiResponse.success(result);
+      res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
     }
   }
 }

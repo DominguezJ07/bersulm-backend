@@ -1,14 +1,23 @@
+import { ValidationError } from '../../../shared/domain/DomainError.js';
+
 export class UpdateProfileUseCase {
   constructor(userRepository) {
     this.userRepository = userRepository;
   }
 
-  async execute({ userId, name, phone }) {
+  async execute({ userId, name, phone, avatar, birthday }) {
     if (!name || name.trim() === '') {
-      throw new Error('El nombre es requerido');
+      throw new ValidationError('El nombre es requerido');
     }
-    const updated = await this.userRepository.updateProfile(userId, { name: name.trim(), phone: phone?.trim() || '' });
-    const { passwordHash, ...userResponse } = updated;
+    const updateData = {
+      name: name.trim(),
+      phone: phone?.trim() || ''
+    };
+    if (avatar !== undefined) updateData.avatar = avatar;
+    if (birthday !== undefined) updateData.birthday = birthday;
+
+    const updated = await this.userRepository.updateProfile(userId, updateData);
+    const { passwordHash, fcmTokens, ...userResponse } = updated;
     return userResponse;
   }
 }

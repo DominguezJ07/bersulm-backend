@@ -55,4 +55,15 @@ export class MongoReviewRepository extends IReviewRepository {
     ]);
     return result[0]?.avg || 0;
   }
+
+  async findByUser(userId) {
+    const docs = await ReviewModel.find({ userId }).sort({ createdAt: -1 }).lean();
+    return docs.map((d) => ({
+      _id: d._id.toString(),
+      rating: d.rating,
+      comment: d.comment,
+      status: d.status,
+      createdAt: d.createdAt
+    }));
+  }
 }

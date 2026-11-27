@@ -2,8 +2,9 @@ import pino from 'pino';
 import app from './app.js';
 import mongodb from './shared/infrastructure/database/mongodb.js';
 import env from './config/env.js';
+import { services } from './shared/infrastructure/container.js';
 import { initRaffleCrons } from './shared/infrastructure/cron/RaffleCron.js';
-import { initSocketServer } from './shared/infrastructure/socket/SocketManager.js';
+import { initSocketServer, closeSocketServer } from './shared/infrastructure/socket/SocketManager.js';
 
 const logger = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' });
 
@@ -11,6 +12,8 @@ let server;
 
 const start = async () => {
   try {
+    services.imageStorage();
+
     await mongodb.connect();
     initRaffleCrons();
 
@@ -38,6 +41,13 @@ const start = async () => {
       }
 
       try {
+        await closeSocketServer();
+        logger.info('Socket.io closed');
+      } catch (err) {
+        logger.error(err, 'Error closing Socket.io server');
+      }
+
+      try {
         await mongodb.mongoose.connection.close(false);
         logger.info('MongoDB connection closed');
       } catch (err) {
@@ -57,7 +67,12 @@ const start = async () => {
     });
 
     process.on('unhandledRejection', (reason) => {
-      logger.error(reason, 'Unhandled Rejection');
+      const requestId = reason?.requestId || reason?.reqId || reason?.id;
+      if (requestId) {
+        logger.error({ err: reason, requestId }, 'Unhandled Rejection');
+      } else {
+        logger.error({ err: reason }, 'Unhandled Rejection');
+      }
       process.exitCode = 1;
     });
   } catch (err) {

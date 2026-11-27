@@ -8,7 +8,7 @@ export class MongoServiceRepository extends IServiceRepository {
    */
   async findAll() {
     const docs = await ServiceModel.find().lean();
-    return docs.map(doc => this._mapToEntity(doc));
+    return docs.map((doc) => this._mapToEntity(doc));
   }
 
   /**
@@ -27,7 +27,7 @@ export class MongoServiceRepository extends IServiceRepository {
    */
   async findByCategory(category) {
     const docs = await ServiceModel.find({ category }).lean();
-    return docs.map(doc => this._mapToEntity(doc));
+    return docs.map((doc) => this._mapToEntity(doc));
   }
 
   /**
@@ -43,7 +43,8 @@ export class MongoServiceRepository extends IServiceRepository {
       icon: service.icon,
       category: service.category,
       isActive: service.isActive,
-      order: service.order
+      order: service.order,
+      leaguePoints: service.leaguePoints !== undefined ? service.leaguePoints : 0
     });
     const savedDoc = await doc.save();
     return this._mapToEntity(savedDoc.toObject());
@@ -54,20 +55,21 @@ export class MongoServiceRepository extends IServiceRepository {
    * @returns {Promise<Service>}
    */
   async update(service) {
-    const updatedDoc = await ServiceModel.findByIdAndUpdate(
-      service._id,
-      {
-        name: service.name,
-        description: service.description,
-        price: service.price,
-        durationMin: service.durationMin,
-        icon: service.icon,
-        category: service.category,
-        isActive: service.isActive,
-        order: service.order
-      },
-      { new: true }
-    ).lean();
+    const updateData = {
+      name: service.name,
+      description: service.description,
+      price: service.price,
+      durationMin: service.durationMin,
+      icon: service.icon,
+      category: service.category,
+      isActive: service.isActive,
+      order: service.order
+    };
+    if (service.leaguePoints !== undefined) {
+      updateData.leaguePoints = service.leaguePoints;
+    }
+
+    const updatedDoc = await ServiceModel.findByIdAndUpdate(service._id, updateData, { new: true }).lean();
     return this._mapToEntity(updatedDoc);
   }
 
@@ -77,6 +79,17 @@ export class MongoServiceRepository extends IServiceRepository {
    */
   async delete(id) {
     await ServiceModel.findByIdAndDelete(id);
+  }
+
+  /**
+   * @param {string} id
+   * @param {number} leaguePoints
+   * @returns {Promise<Service | null>}
+   */
+  async updateLeaguePoints(id, leaguePoints) {
+    const updatedDoc = await ServiceModel.findByIdAndUpdate(id, { $set: { leaguePoints } }, { new: true }).lean();
+    if (!updatedDoc) return null;
+    return this._mapToEntity(updatedDoc);
   }
 
   _mapToEntity(doc) {
@@ -90,6 +103,7 @@ export class MongoServiceRepository extends IServiceRepository {
       category: doc.category,
       isActive: doc.isActive,
       order: doc.order,
+      leaguePoints: doc.leaguePoints !== undefined ? doc.leaguePoints : 0,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt
     });

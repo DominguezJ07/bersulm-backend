@@ -1,6 +1,7 @@
 import { useCases, repos } from '../../../shared/infrastructure/container.js';
 import { RewardNotFound } from '../domain/RewardErrors.js';
 import { ApiResponse } from '../../../shared/domain/ApiResponse.js';
+import { sendError } from '../../../shared/infrastructure/http/sendError.js';
 
 export class RewardController {
   constructor() {
@@ -15,8 +16,7 @@ export class RewardController {
       const { statusCode, body } = ApiResponse.success(rewards);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -34,8 +34,7 @@ export class RewardController {
       const { statusCode, body } = ApiResponse.created(reward);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -64,8 +63,7 @@ export class RewardController {
       const { statusCode, body } = ApiResponse.success(updated);
       res.status(statusCode).json(body);
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 
@@ -86,8 +84,7 @@ export class RewardController {
       await this.rewardRepository.delete(id);
       res.status(204).send();
     } catch (error) {
-      const { statusCode, body } = ApiResponse.error(error.message, error.statusCode || 500);
-      res.status(statusCode).json(body);
+      return sendError(res, req, error);
     }
   }
 }
