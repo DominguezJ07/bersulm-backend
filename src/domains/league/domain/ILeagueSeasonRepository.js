@@ -34,10 +34,20 @@ export class ILeagueSeasonRepository {
    * @param {Array<Object>} _closeData.winners
    * @param {string} _closeData.closedBy
    * @param {Date} [_closeData.closedAt]
+   * @param {Date|null} [_closeData.reopenedAt]
    * @returns {Promise<Object|null>}
    */
   async closeSeason(_season, _closeData) {
     throw new Error('Method not implemented');
+  }
+
+  /**
+   * @param {string} _season
+   * @param {{ reopenedBy: string, reopenedAt?: Date }} _reopenData
+   * @returns {Promise<Object|null>}
+   */
+  async reopenSeason(_season, _reopenData) {
+    throw new Error('Método no implementado');
   }
 
   /**

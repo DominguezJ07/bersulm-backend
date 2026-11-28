@@ -6,6 +6,7 @@ import {
   validateCreateAppointment,
   validateCancelAppointment,
   validateQuoteAppointment,
+  validateBirthdayPerk,
   validateAdminAppointmentsQuery,
   validateMongoIdParam,
   validateUpdateAppointmentStatus,
@@ -19,7 +20,9 @@ router.get('/slots', (req, res) => controller.getSlots(req, res));
 
 router.get('/quote', authMiddleware, validateQuoteAppointment, (req, res) => controller.quote(req, res));
 
-router.get('/birthday-perk', authMiddleware, (req, res) => controller.birthdayPerk(req, res));
+router.get('/birthday-perk', authMiddleware, validateBirthdayPerk, (req, res) => controller.birthdayPerk(req, res));
+
+router.get('/me/booking-limit', authMiddleware, (req, res) => controller.bookingLimit(req, res));
 
 router.get('/user', authMiddleware, (req, res) => controller.getUserAppointments(req, res));
 
@@ -31,14 +34,26 @@ router.get('/all', authMiddleware, adminMiddleware, validateAdminAppointmentsQue
 
 router.post('/', authMiddleware, validateCreateAppointment, (req, res) => controller.create(req, res));
 
-router.put('/:id/cancel', authMiddleware, validateCancelAppointment, (req, res) => controller.cancel(req, res));
-
-router.patch('/:id/status', authMiddleware, adminMiddleware, validateUpdateAppointmentStatus, (req, res) =>
-  controller.updateStatus(req, res)
+router.put('/:id/cancel', authMiddleware, validateMongoIdParam, validateCancelAppointment, (req, res) =>
+  controller.cancel(req, res)
 );
 
-router.patch('/:id/cancel-admin', authMiddleware, adminMiddleware, validateCancelAdminAppointment, (req, res) =>
-  controller.cancelAsAdmin(req, res)
+router.patch(
+  '/:id/status',
+  authMiddleware,
+  adminMiddleware,
+  validateMongoIdParam,
+  validateUpdateAppointmentStatus,
+  (req, res) => controller.updateStatus(req, res)
+);
+
+router.patch(
+  '/:id/cancel-admin',
+  authMiddleware,
+  adminMiddleware,
+  validateMongoIdParam,
+  validateCancelAdminAppointment,
+  (req, res) => controller.cancelAsAdmin(req, res)
 );
 
 export default router;

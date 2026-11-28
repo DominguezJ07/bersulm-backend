@@ -3,17 +3,17 @@
  */
 export class IUserStatusCache {
   /**
-   * @param {string} userId
-   * @param {boolean} isActive
+   * @param {string} _userId
+   * @param {boolean} _isActive
    */
-  set(userId, isActive) {
+  set(_userId, _isActive) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    */
-  invalidate(userId) {
+  invalidate(_userId) {
     throw new Error('Not implemented');
   }
 }

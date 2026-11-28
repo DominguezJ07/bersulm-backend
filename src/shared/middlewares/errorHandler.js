@@ -1,11 +1,11 @@
 import mongoose from 'mongoose';
 
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   const logger = req.log || console;
 
   if (err.statusCode) {
     const code = Number.isInteger(err.statusCode) ? err.statusCode : parseInt(err.statusCode, 10) || 500;
-    return res.status(code).json({ success: false, message: err.message, code: err.name });
+    return res.status(code).json({ success: false, message: err.message, code: err.code ?? err.name });
   }
 
   if (err.name === 'CastError' || err instanceof mongoose.Error.CastError) {

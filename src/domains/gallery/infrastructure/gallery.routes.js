@@ -4,7 +4,6 @@ import { authMiddleware } from '../../../shared/middlewares/auth.middleware.js';
 import { adminMiddleware } from '../../../shared/middlewares/admin.middleware.js';
 import {
   validateCreateGalleryItem,
-  validateDeleteGalleryItem,
   validateMongoIdParam,
   validateUpdateGalleryItem
 } from '../../../shared/middlewares/validators.js';
@@ -16,11 +15,9 @@ router.get('/', (req, res) => controller.getAll(req, res));
 
 router.post('/', authMiddleware, adminMiddleware, validateCreateGalleryItem, (req, res) => controller.create(req, res));
 
-router.delete('/:id', authMiddleware, adminMiddleware, validateDeleteGalleryItem, (req, res) =>
-  controller.delete(req, res)
-);
+router.delete('/:id', authMiddleware, adminMiddleware, validateMongoIdParam, (req, res) => controller.delete(req, res));
 
-router.put('/:id', authMiddleware, adminMiddleware, validateUpdateGalleryItem, (req, res) =>
+router.put('/:id', authMiddleware, adminMiddleware, validateMongoIdParam, validateUpdateGalleryItem, (req, res) =>
   controller.update(req, res)
 );
 

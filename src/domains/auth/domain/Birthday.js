@@ -22,10 +22,11 @@ export class Birthday {
   /**
    * @param {{ month: number, day: number }} birthday
    * @param {{ year: number, month: number, day: number }} today
+   * @param {{ exact?: boolean }} [options]
    * @returns {boolean}
    */
-  static matches(birthday, { year, month, day }) {
-    if (birthday.month === 2 && birthday.day === 29) {
+  static matches(birthday, { year, month, day }, { exact = false } = {}) {
+    if (!exact && birthday.month === 2 && birthday.day === 29) {
       if (isLeapYear(year)) {
         return month === 2 && day === 29;
       }

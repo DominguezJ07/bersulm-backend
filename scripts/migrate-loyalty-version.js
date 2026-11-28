@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { config } from 'dotenv';
 import { LoyaltyCardModel } from '../src/domains/loyalty/infrastructure/LoyaltyCardModel.js';
 
-config();
+config({ quiet: true });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

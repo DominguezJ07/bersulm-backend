@@ -1,36 +1,36 @@
 export class IReviewRepository {
   /** @returns {Promise<Review>} */
-  async create(reviewData) {
+  async create(_reviewData) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<Review[]>} */
-  async findApproved({ limit, skip }) {
+  async findApproved({ limit: _limit, skip: _skip }) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<{ reviews: Review[], total: number }>} */
-  async findPending({ skip, limit }) {
+  async findPending({ skip: _skip, limit: _limit }) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<Review|null>} */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<Review>} */
-  async updateStatus(id, status) {
+  async updateStatus(_id, _status) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<void>} */
-  async delete(id) {
+  async delete(_id) {
     throw new Error('Not implemented');
   }
 
   /** @returns {Promise<Review|null>} */
-  async findByUserAndAppointment(userId, appointmentId) {
+  async findByUserAndAppointment(_userId, _appointmentId) {
     throw new Error('Not implemented');
   }
 
@@ -40,10 +40,10 @@ export class IReviewRepository {
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<Array<{ _id: string, rating: number, comment: string, status: string, createdAt: Date }>>}
    */
-  async findByUser(userId) {
+  async findByUser(_userId) {
     throw new Error('Not implemented');
   }
 }

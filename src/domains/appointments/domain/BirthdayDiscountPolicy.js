@@ -10,13 +10,14 @@ export class BirthdayDiscountPolicy {
    * @param {import('../../services/domain/Service.entity').Service} params.service
    * @param {{ year: number, month: number, day: number }} params.today
    * @param {boolean} params.alreadyUsedThisYear
+   * @param {boolean} [params.exactDate]
    * @returns {{ applies: boolean, percent: number, reason: 'birthday' | null }}
    */
-  static evaluate({ birthday, service, today, alreadyUsedThisYear }) {
+  static evaluate({ birthday, service, today, alreadyUsedThisYear, exactDate }) {
     const applies =
       !!birthday &&
       ELIGIBLE_CATEGORIES.includes(service.category) &&
-      Birthday.matches(birthday, today) &&
+      Birthday.matches(birthday, today, { exact: exactDate }) &&
       !alreadyUsedThisYear;
 
     return {

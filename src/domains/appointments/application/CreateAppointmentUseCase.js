@@ -1,5 +1,6 @@
 import { Appointment } from '../domain/Appointment.entity.js';
-import { SlotNotAvailable, BirthdayDiscountAlreadyUsed } from '../domain/AppointmentErrors.js';
+import { SlotNotAvailable, ActiveAppointmentsLimitReached } from '../domain/AppointmentErrors.js';
+import { MAX_ACTIVE_APPOINTMENTS } from '../domain/BookingRules.js';
 import { ValidationError } from '../../../shared/domain/DomainError.js';
 import { ServiceNotFound } from '../../services/domain/ServiceErrors.js';
 import { generateSlots } from '../../../shared/domain/SlotsHelper.js';
@@ -16,6 +17,7 @@ export class CreateAppointmentUseCase {
     this.appointmentRepository = appointmentRepository;
     this.serviceRepository = serviceRepository;
     this.pricingService = pricingService;
+    this.pendingBookings = new Map();
   }
 
   /**
@@ -25,8 +27,10 @@ export class CreateAppointmentUseCase {
    * @param {string} data.date
    * @param {string} data.time
    * @param {string} [data.notes]
+   * @param {string} [data.role]
+   * @param {boolean} [data.applyBirthdayDiscount]
    */
-  async execute({ userId, serviceId, date, time, notes }) {
+  async execute({ userId, serviceId, date, time, notes, role, applyBirthdayDiscount = false }) {
     // 1. Verify service exists and is active
     const service = await this.serviceRepository.findById(serviceId);
     if (!service) {
@@ -65,7 +69,27 @@ export class CreateAppointmentUseCase {
       throw new ValidationError('No puedes reservar con más de 60 días de anticipación');
     }
 
-    // 4. Check availability
+    const booking = { userId, serviceId, date, time, notes, applyBirthdayDiscount };
+    if (role === 'admin') return this._book(booking);
+
+    // Serializa los intentos del mismo cliente que llegan a esta instancia.
+    const previous = this.pendingBookings.get(userId) ?? Promise.resolve();
+    const current = previous
+      .catch(() => {})
+      .then(async () => {
+        const active = await this.appointmentRepository.countActiveByUser(userId, nowInTimezone(tz));
+        if (active >= MAX_ACTIVE_APPOINTMENTS) throw new ActiveAppointmentsLimitReached();
+        return this._book(booking);
+      });
+    this.pendingBookings.set(userId, current);
+    try {
+      return await current;
+    } finally {
+      if (this.pendingBookings.get(userId) === current) this.pendingBookings.delete(userId);
+    }
+  }
+
+  async _book({ userId, serviceId, date, time, notes, applyBirthdayDiscount }) {
     const existing = await this.appointmentRepository.findByDate(date);
     const isBooked = existing.some((a) => a.time === time && a.status !== 'cancelled');
     if (isBooked) throw new SlotNotAvailable();
@@ -75,7 +99,7 @@ export class CreateAppointmentUseCase {
 
     // 5. Calculate price on the server; never trust client-sent price/discount
     const { originalPrice, discountPercent, finalPrice, reason, birthdayDiscountYear } =
-      await this.pricingService.quote({ userId, serviceId });
+      await this.pricingService.quote({ userId, serviceId, date, applyBirthdayDiscount });
 
     // 6. Create appointment
     const appointment = Appointment.create({
@@ -91,13 +115,6 @@ export class CreateAppointmentUseCase {
       birthdayDiscountYear
     });
 
-    try {
-      return await this.appointmentRepository.save(appointment);
-    } catch (err) {
-      if (err instanceof SlotNotAvailable || err instanceof BirthdayDiscountAlreadyUsed) {
-        throw err;
-      }
-      throw err;
-    }
+    return this.appointmentRepository.save(appointment);
   }
 }

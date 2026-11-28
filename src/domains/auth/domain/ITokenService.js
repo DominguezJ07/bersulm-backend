@@ -3,34 +3,34 @@
  */
 export class ITokenService {
   /**
-   * @param {Object} payload
+   * @param {Object} _payload
    * @returns {string}
    */
-  generateAccessToken(payload) {
+  generateAccessToken(_payload) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {Object} payload
+   * @param {Object} _payload
    * @returns {string}
    */
-  generateRefreshToken(payload) {
+  generateRefreshToken(_payload) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} token
+   * @param {string} _token
    * @returns {Object}
    */
-  verifyAccessToken(token) {
+  verifyAccessToken(_token) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} token
+   * @param {string} _token
    * @returns {Object}
    */
-  verifyRefreshToken(token) {
+  verifyRefreshToken(_token) {
     throw new Error('Not implemented');
   }
 }

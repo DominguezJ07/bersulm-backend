@@ -12,14 +12,21 @@ const handleValidationErrors = (req, res, next) => {
   next();
 };
 
+const validateName = () =>
+  body('name')
+    .isString()
+    .withMessage('El nombre debe ser un texto')
+    .bail()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('El nombre debe tener entre 2 y 50 caracteres')
+    .bail()
+    .matches(/\p{L}.*\p{L}/u)
+    .withMessage('El nombre debe contener al menos 2 letras');
+
 export const validateRegister = [
   body('role').not().exists().withMessage('No permitido'),
-  body('name')
-    .trim()
-    .notEmpty()
-    .withMessage('Name is required')
-    .isLength({ max: 60 })
-    .withMessage('Name must be at most 60 characters'),
+  validateName(),
   body('email')
     .trim()
     .isEmail()
@@ -63,11 +70,7 @@ export const validateRefreshToken = [
 ];
 
 export const validateUpdateProfile = [
-  body('name')
-    .optional()
-    .trim()
-    .isLength({ min: 2, max: 60 })
-    .withMessage('El nombre debe tener entre 2 y 60 caracteres'),
+  validateName().optional(),
   body('phone').optional().trim().isLength({ max: 20 }).withMessage('El teléfono debe tener máximo 20 caracteres'),
   handleValidationErrors
 ];
@@ -96,17 +99,19 @@ export const validateCreateAppointment = [
   body('time')
     .matches(/^\d{2}:\d{2}$/)
     .withMessage('Time must be in HH:mm format'),
+  body('applyBirthdayDiscount')
+    .optional()
+    .custom((value) => typeof value === 'boolean')
+    .withMessage('applyBirthdayDiscount debe ser verdadero o falso'),
   handleValidationErrors
 ];
 
 export const validateCancelAppointment = [
-  param('id').isMongoId().withMessage('Identificador inválido'),
   body('reason').optional().trim().isLength({ max: 500 }).withMessage('Reason must be under 500 characters'),
   handleValidationErrors
 ];
 
 export const validateCancelAdminAppointment = [
-  param('id').isMongoId().withMessage('Identificador inválido'),
   body('reason').optional().trim().isLength({ max: 500 }).withMessage('reason debe tener máximo 500 caracteres'),
   handleValidationErrors
 ];
@@ -187,7 +192,6 @@ export const validateCreateGalleryItem = [
 ];
 
 export const validateUpdateGalleryItem = [
-  param('id').isMongoId().withMessage('Identificador inválido'),
   body('title')
     .optional()
     .trim()
@@ -197,11 +201,6 @@ export const validateUpdateGalleryItem = [
   body('category').optional().trim().isIn(['todos', 'cortes', 'barba', 'cejas']).withMessage('Categoría inválida'),
   body('isActive').optional().isBoolean().withMessage('isActive debe ser un booleano'),
   body('order').optional().isInt({ min: 0 }).withMessage('order debe ser un entero no negativo'),
-  handleValidationErrors
-];
-
-export const validateDeleteGalleryItem = [
-  param('id').isMongoId().withMessage('Identificador inválido'),
   handleValidationErrors
 ];
 
@@ -338,7 +337,6 @@ export const validateFcmToken = [
 ];
 
 export const validateUpdateAppointmentStatus = [
-  param('id').isMongoId().withMessage('Identificador inválido'),
   body('status')
     .notEmpty()
     .withMessage('Status is required')
@@ -347,20 +345,41 @@ export const validateUpdateAppointmentStatus = [
   handleValidationErrors
 ];
 
-export const validateBirthday = [
+const validateBirthdayValue = () =>
   body('birthday').custom((value) => {
     if (value === null || value === undefined) return true;
     if (typeof value !== 'object') {
-      throw new Error('birthday must be null or an object with month and day');
+      throw new Error('El cumpleaños debe ser null o incluir mes y día');
     }
     if (!Number.isInteger(value.month) || value.month < 1 || value.month > 12) {
-      throw new Error('birthday.month must be an integer between 1 and 12');
+      throw new Error('El mes del cumpleaños debe ser un entero entre 1 y 12');
     }
     if (!Number.isInteger(value.day) || value.day < 1 || value.day > 31) {
-      throw new Error('birthday.day must be an integer between 1 and 31');
+      throw new Error('El día del cumpleaños debe ser un entero entre 1 y 31');
     }
     return true;
-  }),
+  });
+
+export const validateBirthday = [validateBirthdayValue(), handleValidationErrors];
+
+export const validateAdminBirthday = [
+  param('id').isMongoId().withMessage('Identificador inválido'),
+  body('birthday').exists().withMessage('El cumpleaños es requerido'),
+  validateBirthdayValue(),
+  handleValidationErrors
+];
+
+export const validateBirthdayPerk = [
+  query('date')
+    .optional()
+    .isString()
+    .withMessage('La fecha debe ser válida y tener el formato YYYY-MM-DD')
+    .bail()
+    .matches(/^\d{4}-\d{2}-\d{2}$/)
+    .withMessage('La fecha debe ser válida y tener el formato YYYY-MM-DD')
+    .bail()
+    .isISO8601({ strict: true })
+    .withMessage('La fecha debe ser válida y tener el formato YYYY-MM-DD'),
   handleValidationErrors
 ];
 

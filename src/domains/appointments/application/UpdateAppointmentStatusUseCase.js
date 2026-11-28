@@ -1,9 +1,12 @@
+import pino from 'pino';
 import {
   AppointmentNotFound,
   InvalidStatusTransition,
   AppointmentAlreadyFinished
 } from '../domain/AppointmentErrors.js';
 import { ForbiddenError, ConflictError } from '../../../shared/domain/DomainError.js';
+
+const logger = pino({ name: 'appointments' });
 
 const ALLOWED_ADMIN_TRANSITIONS = {
   pending: ['confirmed'],
@@ -72,22 +75,26 @@ export class UpdateAppointmentStatusUseCase {
     if (newStatus === 'completed' && this.addVisitUseCase) {
       if (appointment.loyaltyVisitAdded) {
         loyaltyVisitSuccess = true;
-        resultAppointment.loyaltyVisitAdded = true;
       } else {
         try {
           await this.addVisitUseCase.execute(appointment.userId);
           loyaltyVisitSuccess = true;
-          resultAppointment.loyaltyVisitAdded = true;
-          if (this.appointmentRepository.setLoyaltyVisitAdded) {
-            const withLoyalty = await this.appointmentRepository.setLoyaltyVisitAdded(appointmentId, true);
+        } catch (err) {
+          logger.error({ err, appointmentId }, 'Error al sumar visita de fidelidad automática');
+        }
+
+        if (this.appointmentRepository.setLoyaltyVisitAdded) {
+          try {
+            const withLoyalty = await this.appointmentRepository.setLoyaltyVisitAdded(
+              appointmentId,
+              loyaltyVisitSuccess
+            );
             if (withLoyalty) {
               resultAppointment = withLoyalty;
             }
+          } catch (err) {
+            logger.error({ err, appointmentId }, 'Error al guardar el resultado de la visita de fidelidad');
           }
-        } catch (err) {
-          loyaltyVisitSuccess = false;
-          resultAppointment.loyaltyVisitAdded = false;
-          console.error('Error al sumar visita de fidelidad automática:', err);
         }
       }
     }

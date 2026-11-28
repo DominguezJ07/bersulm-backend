@@ -3,52 +3,52 @@
  */
 export class IUserRepository {
   /**
-   * @param {string} email
+   * @param {string} _email
    * @returns {Promise<import('./User.entity').User | null>}
    */
-  async findByEmail(email) {
+  async findByEmail(_email) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<import('./User.entity').User | null>}
    */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {import('./User.entity').User} user
+   * @param {import('./User.entity').User} _user
    * @returns {Promise<import('./User.entity').User>}
    */
-  async save(user) {
+  async save(_user) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {import('./User.entity').User} user
+   * @param {import('./User.entity').User} _user
    * @returns {Promise<import('./User.entity').User>}
    */
-  async update(user) {
+  async update(_user) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} query
-   * @param {number} [limit]
+   * @param {string} _query
+   * @param {number} [_limit]
    * @returns {Promise<import('./User.entity').User[]>}
    */
-  async search(query, limit) {
+  async search(_query, _limit) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} userId
-   * @param {string} fcmToken
+   * @param {string} _userId
+   * @param {string} _fcmToken
    * @returns {Promise<import('./User.entity').User>}
    */
-  async addFcmToken(userId, fcmToken) {
+  async addFcmToken(_userId, _fcmToken) {
     throw new Error('Method not implemented');
   }
 
@@ -60,45 +60,46 @@ export class IUserRepository {
   }
 
   /**
-   * @param {string} userId
-   * @param {{ month: number, day: number } | null} birthday
-   * @returns {Promise<import('./User.entity').User>}
+   * @param {string} _userId
+   * @param {{ month: number, day: number } | null} _birthday
+   * @param {{ isAdmin?: boolean }} [_options]
+   * @returns {Promise<import('./User.entity').User|null>}
    */
-  async setBirthday(userId, birthday) {
+  async setBirthday(_userId, _birthday, _options) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} userId
-   * @param {string} memberCode
+   * @param {string} _userId
+   * @param {string} _memberCode
    * @returns {Promise<import('./User.entity').User | null>}
    */
-  async assignMemberCodeIfMissing(userId, memberCode) {
+  async assignMemberCodeIfMissing(_userId, _memberCode) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {object} params
+   * @param {object} _params
    * @returns {Promise<{ users: import('./User.entity').User[], total: number }>}
    */
-  async findClientsPaginated(params) {
+  async findClientsPaginated(_params) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {Date} [startOfMonth]
+   * @param {Date} [_startOfMonth]
    * @returns {Promise<{ totalClients: number, newThisMonth: number, blocked: number, missingCodes: number }>}
    */
-  async countClientsSummary(startOfMonth) {
+  async countClientsSummary(_startOfMonth) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} id
-   * @param {boolean} isActive
+   * @param {string} _id
+   * @param {boolean} _isActive
    * @returns {Promise<import('./User.entity').User | null>}
    */
-  async setActive(id, isActive) {
+  async setActive(_id, _isActive) {
     throw new Error('Method not implemented');
   }
 

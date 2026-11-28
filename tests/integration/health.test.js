@@ -1,29 +1,39 @@
+import { jest } from '@jest/globals';
 import request from 'supertest';
-import app from '../../src/app.js';
+import mongoose from 'mongoose';
+import env from '../../src/config/env.js';
+import { RosterParticipantModel } from '../../src/domains/raffles/infrastructure/RosterParticipantModel.js';
 
-describe('GET /api/v1/health', () => {
-  it('should return 200 with status ok', async () => {
-    const res = await request(app).get('/api/v1/health');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('status', 'ok');
-    expect(res.body).toHaveProperty('timestamp');
+const testUri = process.env.MONGODB_URI_TEST?.trim();
+const describeIntegration = testUri ? describe : describe.skip;
+if (!testUri) process.stdout.write('Define MONGODB_URI_TEST para correr los tests de integración\n');
+
+describeIntegration('API con MongoDB de prueba', () => {
+  let app;
+
+  beforeAll(async () => {
+    if (testUri === env.MONGODB_URI.trim()) {
+      throw new Error('MONGODB_URI_TEST debe apuntar a una base distinta de MONGODB_URI');
+    }
+
+    jest.spyOn(RosterParticipantModel, 'syncIndexes').mockResolvedValue([]);
+    ({ default: app } = await import('../../src/app.js'));
+    await mongoose.connect(testUri, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 5000 });
+  }, 10_000);
+
+  afterAll(async () => {
+    jest.restoreAllMocks();
+    await mongoose.disconnect();
   });
-});
 
-describe('GET /api/v1/services', () => {
-  it('should return 200 with services array', async () => {
-    const res = await request(app).get('/api/v1/services');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('success', true);
-    expect(Array.isArray(res.body.data)).toBe(true);
+  it('devuelve 200 y db connected en GET /api/v1/health', async () => {
+    const res = await request(app).get('/api/v1/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok', db: 'connected', timestamp: expect.any(String) });
   });
-});
 
-describe('GET /api/v1/gallery', () => {
-  it('should return 200 with gallery array', async () => {
-    const res = await request(app).get('/api/v1/gallery');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('success', true);
+  it.each(['/api/v1/services', '/api/v1/gallery'])('devuelve 200 y una lista en GET %s', async (path) => {
+    const res = await request(app).get(path).expect(200);
+    expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.data)).toBe(true);
   });
 });

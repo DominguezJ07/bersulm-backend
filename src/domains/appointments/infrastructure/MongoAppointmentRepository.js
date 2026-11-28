@@ -33,6 +33,14 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
     return docs.map((doc) => this._mapToEntity(doc));
   }
 
+  async countActiveByUser(userId, { date, time }) {
+    return AppointmentModel.countDocuments({
+      userId,
+      status: { $in: ['pending', 'confirmed'] },
+      $or: [{ date: { $gt: date } }, { date, time: { $gte: time } }]
+    });
+  }
+
   async findBlockedSlots(date) {
     const docs = await BlockedSlotModel.find({ date }).lean();
     return docs.map((doc) => doc.time);

@@ -75,7 +75,7 @@ export class AuthController {
       let decoded;
       try {
         decoded = JwtService.verifyRefreshToken(refreshToken);
-      } catch (_jwtError) {
+      } catch {
         return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
       }
 
@@ -165,6 +165,18 @@ export class AuthController {
       const result = await this.setBirthdayUseCase.execute(userId, birthday);
       const { statusCode, body } = ApiResponse.success(result);
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async setBirthdayAsAdmin(req, res) {
+    try {
+      const { id } = req.params;
+      const { birthday } = req.body;
+      const result = await this.setBirthdayUseCase.execute(id, birthday, { isAdmin: true });
+      const { statusCode, body } = ApiResponse.success(result, 200);
+      return res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);
     }

@@ -172,6 +172,7 @@ describe('UpdateAppointmentStatusUseCase', () => {
     const userId = '507f1f77bcf86cd799439099';
 
     mockAddVisitUseCase.execute.mockRejectedValueOnce(new Error('DB failure'));
+    mockAppointmentRepo.setLoyaltyVisitAdded = jest.fn();
 
     mockAppointmentRepo.findById.mockResolvedValueOnce({
       _id: appointmentId,
@@ -194,5 +195,6 @@ describe('UpdateAppointmentStatusUseCase', () => {
 
     expect(result.status).toBe('completed');
     expect(result.loyaltyVisitAdded).toBe(false);
+    expect(mockAppointmentRepo.setLoyaltyVisitAdded).toHaveBeenCalledWith(appointmentId, false);
   });
 });

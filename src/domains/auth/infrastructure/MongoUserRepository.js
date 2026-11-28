@@ -38,7 +38,8 @@ export class MongoUserRepository extends IUserRepository {
       memberCode: user.memberCode || null,
       isActive: user.isActive,
       avatar: user.avatar,
-      birthday: user.birthday
+      birthday: user.birthday,
+      birthdayLockedAt: user.birthday ? new Date() : undefined
     });
     const savedDoc = await userDoc.save();
     return this._mapToEntity(savedDoc.toObject());
@@ -117,7 +118,6 @@ export class MongoUserRepository extends IUserRepository {
     if (data.name !== undefined) allowed.name = data.name;
     if (data.phone !== undefined) allowed.phone = data.phone;
     if (data.avatar !== undefined) allowed.avatar = data.avatar;
-    if (data.birthday !== undefined) allowed.birthday = data.birthday;
 
     const updated = await UserModel.findByIdAndUpdate(userId, { $set: allowed }, { new: true }).lean();
     if (!updated) throw new Error('Usuario no encontrado');
@@ -131,13 +131,27 @@ export class MongoUserRepository extends IUserRepository {
   /**
    * @param {string} userId
    * @param {{ month: number, day: number } | null} birthday
-   * @returns {Promise<import('../domain/User.entity').User>}
+   * @param {{ isAdmin?: boolean }} [options]
+   * @returns {Promise<import('../domain/User.entity').User|null>}
    */
-  async setBirthday(userId, birthday) {
-    const update = birthday === null ? { $unset: { birthday: 1 } } : { $set: { birthday } };
-    const doc = await UserModel.findByIdAndUpdate(userId, update, { new: true }).lean();
-    if (!doc) throw new Error('Usuario no encontrado');
-    return this._mapToEntity(doc);
+  async setBirthday(userId, birthday, { isAdmin = false } = {}) {
+    const filter = isAdmin ? { _id: userId } : { _id: userId, birthdayLockedAt: null };
+    const firstLock = birthday
+      ? '$$NOW'
+      : { $cond: [{ $ne: [{ $ifNull: ['$birthday', null] }, null] }, '$$NOW', '$$REMOVE'] };
+    const update = [
+      {
+        $set: {
+          birthday: birthday ?? '$$REMOVE',
+          birthdayLockedAt: { $ifNull: ['$birthdayLockedAt', firstLock] }
+        }
+      }
+    ];
+    const doc = await UserModel.findOneAndUpdate(filter, update, {
+      returnDocument: 'after',
+      updatePipeline: true
+    }).lean();
+    return doc ? this._mapToEntity(doc) : null;
   }
 
   /**
@@ -152,7 +166,7 @@ export class MongoUserRepository extends IUserRepository {
         $or: [{ memberCode: null }, { memberCode: { $exists: false } }]
       },
       { $set: { memberCode } },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', overwriteImmutable: true }
     ).lean();
 
     if (!updated) {

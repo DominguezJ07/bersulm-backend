@@ -14,6 +14,7 @@ export class LeagueController {
     getSeasonUseCase = null,
     setSeasonPrizesUseCase = null,
     closeSeasonUseCase = null,
+    reopenSeasonUseCase = null,
     revertEntryUseCase = null,
     recalculateStandingsUseCase = null,
     getAdminStandingsUseCase = null,
@@ -30,6 +31,7 @@ export class LeagueController {
     this._getSeasonUseCase = getSeasonUseCase;
     this._setSeasonPrizesUseCase = setSeasonPrizesUseCase;
     this._closeSeasonUseCase = closeSeasonUseCase;
+    this._reopenSeasonUseCase = reopenSeasonUseCase;
     this._revertEntryUseCase = revertEntryUseCase;
     this._recalculateStandingsUseCase = recalculateStandingsUseCase;
     this._getAdminStandingsUseCase = getAdminStandingsUseCase;
@@ -75,6 +77,10 @@ export class LeagueController {
 
   get closeSeasonUseCase() {
     return this._closeSeasonUseCase || useCases.league.closeSeason();
+  }
+
+  get reopenSeasonUseCase() {
+    return this._reopenSeasonUseCase || useCases.league.reopenSeason();
   }
 
   get revertEntryUseCase() {
@@ -335,7 +341,7 @@ export class LeagueController {
   async closeSeason(req, res) {
     try {
       const { season } = req.params;
-      const { force } = req.body;
+      const { force } = req.body ?? {};
       const adminId = req.user.id;
       const closed = await this.closeSeasonUseCase.execute({ season, force, adminId });
       const { statusCode, body } = ApiResponse.success(closed, 200, 'Temporada cerrada con éxito');
@@ -351,6 +357,17 @@ export class LeagueController {
       const result = await this.recalculateStandingsUseCase.execute({ season });
       const { statusCode, body } = ApiResponse.success(result, 200, 'Temporada recalculada con éxito');
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async reopenSeason(req, res) {
+    try {
+      const { season } = req.params;
+      const reopened = await this.reopenSeasonUseCase.execute({ season, adminId: req.user.id });
+      const { statusCode, body } = ApiResponse.success(reopened, 200, 'Liga reabierta');
+      return res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);
     }

@@ -17,118 +17,125 @@ export class IRaffleRepository {
   }
 
   /**
-   * @param {{ status?: string, isTest?: boolean|string, skip?: number, limit?: number }} [options]
+   * @param {{ status?: string, isTest?: boolean|string, skip?: number, limit?: number }} [_options]
    * @returns {Promise<{ raffles: import('./Raffle.entity').Raffle[], total: number }>}
    */
-  async findAdmin(options) {
+  async findAdmin(_options) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {{ skip?: number, limit?: number }} [options]
+   * @param {{ skip?: number, limit?: number }} [_options]
    * @returns {Promise<{ raffles: import('./Raffle.entity').Raffle[], total: number }>}
    */
-  async findCompletedPublic(options) {
+  async findCompletedPublic(_options) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} month
+   * @returns {Promise<{ raffleId: string, winner: { name?: string, memberCode?: string|null } } | null>}
+   */
+  async findLastCompletedPublic() {
+    throw new Error('Método no implementado');
+  }
+
+  /**
+   * @param {string} _month
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async findByMonth(month) {
+  async findByMonth(_month) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {object} raffleData
+   * @param {object} _raffleData
    * @returns {Promise<import('./Raffle.entity').Raffle>}
    */
-  async create(raffleData) {
+  async create(_raffleData) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} id
-   * @param {object} data
+   * @param {string} _id
+   * @param {object} _data
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async updateById(id, data) {
+  async updateById(_id, _data) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./Raffle.entity').Raffle} raffle
+   * @param {import('./Raffle.entity').Raffle} _raffle
    * @returns {Promise<import('./Raffle.entity').Raffle>}
    */
-  async save(raffle) {
+  async save(_raffle) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./Raffle.entity').Raffle} raffle
+   * @param {import('./Raffle.entity').Raffle} _raffle
    * @returns {Promise<import('./Raffle.entity').Raffle>}
    */
-  async update(raffle) {
+  async update(_raffle) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} raffleId
-   * @param {Array<{ name: string, userId?: string|null, order?: number }>} entries
+   * @param {string} _raffleId
+   * @param {Array<{ name: string, userId?: string|null, order?: number }>} _entries
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async addParticipants(raffleId, entries) {
+  async addParticipants(_raffleId, _entries) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} raffleId
-   * @param {string} participantId
+   * @param {string} _raffleId
+   * @param {string} _participantId
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async removeParticipant(raffleId, participantId) {
+  async removeParticipant(_raffleId, _participantId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} raffleId
-   * @param {{ winner: object, winnerId: string|null, draw: object }} drawData
+   * @param {string} _raffleId
+   * @param {{ winner: object, winnerId: string|null, draw: object }} _drawData
    * @returns {Promise<import('./Raffle.entity').Raffle | null>}
    */
-  async completeDraw(raffleId, drawData) {
+  async completeDraw(_raffleId, _drawData) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} raffleId
+   * @param {string} _raffleId
    * @returns {Promise<Array<{ participantId: string, name: string, userId: string|null }>>}
    */
-  async getParticipantPool(raffleId) {
+  async getParticipantPool(_raffleId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<void>}
    */
-  async deleteById(id) {
+  async deleteById(_id) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<Array<{ raffleId: string, prizeName: string, spunAt: Date }>>}
    */
-  async findWinsByUserId(userId) {
+  async findWinsByUserId(_userId) {
     throw new Error('Not implemented');
   }
 }

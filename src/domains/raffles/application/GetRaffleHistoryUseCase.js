@@ -1,4 +1,4 @@
-import { maskWinnerName } from '../domain/RaffleRules.js';
+import { mapPublicRaffleWinner } from '../domain/RaffleRules.js';
 
 export class GetRaffleHistoryUseCase {
   /**
@@ -21,8 +21,7 @@ export class GetRaffleHistoryUseCase {
       prizeImage: raffle.prize?.images?.[0] || null,
       raffleDate: raffle.raffleDate,
       spunAt: raffle.draw?.spunAt || raffle.raffleDate,
-      winnerDisplayName:
-        maskWinnerName(raffle.winner?.name) + (raffle.winner?.memberCode ? ` · ${raffle.winner.memberCode}` : ''),
+      ...mapPublicRaffleWinner(raffle.winner),
       participantCount: raffle.draw?.poolSnapshot?.length || raffle.manualParticipants?.length || 0
     }));
 

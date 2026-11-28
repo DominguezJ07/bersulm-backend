@@ -1,4 +1,4 @@
-import { maskName } from '../../../shared/domain/maskName.js';
+import { mapLeagueWinners } from '../domain/LeagueRules.js';
 
 export class GetLastClosedSeasonUseCase {
   /**
@@ -22,20 +22,12 @@ export class GetLastClosedSeasonUseCase {
       };
     }
 
-    const maskedWinners = (season.winners || []).map((w) => ({
-      position: w.position,
-      userId: w.userId?.toString ? w.userId.toString() : w.userId,
-      displayName: maskName(w.name),
-      memberCode: w.memberCode || null,
-      points: w.points
-    }));
-
     return {
       season: season.season,
       status: season.status,
       closedAt: season.closedAt,
       prizes: season.prizes || [],
-      winners: maskedWinners
+      winners: mapLeagueWinners(season.winners)
     };
   }
 }

@@ -1,4 +1,4 @@
-import { currentSeason } from '../domain/LeagueRules.js';
+import { currentSeason, mapLeagueWinners } from '../domain/LeagueRules.js';
 import { LeagueValidationError } from '../domain/LeagueErrors.js';
 import { ConflictError } from '../../../shared/domain/DomainError.js';
 
@@ -46,16 +46,20 @@ export class CloseSeasonUseCase {
           position: item.position,
           userId: item.userId,
           name: user ? user.name : item.displayName,
-          memberCode: item.memberCode || (user ? user.memberCode : null),
+          memberCode: item.memberCode || user?.memberCode || null,
           points: item.points
         };
       })
     );
 
-    return this.leagueSeasonRepository.closeSeason(season, {
+    const closed = await this.leagueSeasonRepository.closeSeason(season, {
       winners,
       closedBy: adminId,
-      closedAt: new Date()
+      closedAt: new Date(),
+      reopenedAt: seasonDoc.reopenedAt ?? null
     });
+    if (!closed) throw new ConflictError('La temporada ya fue actualizada');
+
+    return { ...closed, winners: mapLeagueWinners(closed.winners) };
   }
 }

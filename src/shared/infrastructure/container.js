@@ -1,4 +1,5 @@
 import { MongoUserRepository } from '../../domains/auth/infrastructure/MongoUserRepository.js';
+import { MongoLoginAttemptRepository } from '../../domains/auth/infrastructure/MongoLoginAttemptRepository.js';
 import { MongoMemberCodeGenerator } from '../../domains/auth/infrastructure/MongoMemberCodeGenerator.js';
 import { MongoAppointmentRepository } from '../../domains/appointments/infrastructure/MongoAppointmentRepository.js';
 import { MongoServiceRepository } from '../../domains/services/infrastructure/MongoServiceRepository.js';
@@ -37,6 +38,7 @@ import { UpdateAppointmentStatusUseCase } from '../../domains/appointments/appli
 import { AppointmentPricingService } from '../../domains/appointments/application/AppointmentPricingService.js';
 import { QuoteAppointmentUseCase } from '../../domains/appointments/application/QuoteAppointmentUseCase.js';
 import { GetBirthdayPerkUseCase } from '../../domains/appointments/application/GetBirthdayPerkUseCase.js';
+import { GetBookingLimitUseCase } from '../../domains/appointments/application/GetBookingLimitUseCase.js';
 
 import { CreateServiceUseCase } from '../../domains/services/application/CreateServiceUseCase.js';
 import { GetServicesUseCase } from '../../domains/services/application/GetServicesUseCase.js';
@@ -100,6 +102,7 @@ import { DeleteLeagueProductUseCase } from '../../domains/league/application/Del
 import { GetSeasonUseCase } from '../../domains/league/application/GetSeasonUseCase.js';
 import { SetSeasonPrizesUseCase } from '../../domains/league/application/SetSeasonPrizesUseCase.js';
 import { CloseSeasonUseCase } from '../../domains/league/application/CloseSeasonUseCase.js';
+import { ReopenSeasonUseCase } from '../../domains/league/application/ReopenSeasonUseCase.js';
 import { RevertEntryUseCase } from '../../domains/league/application/RevertEntryUseCase.js';
 import { RecalculateStandingsUseCase } from '../../domains/league/application/RecalculateStandingsUseCase.js';
 import { GetAdminStandingsUseCase } from '../../domains/league/application/GetAdminStandingsUseCase.js';
@@ -126,6 +129,7 @@ function singleton(key, factory) {
 
 export const repos = {
   user: () => singleton('userRepo', () => new MongoUserRepository()),
+  loginAttempt: () => singleton('loginAttemptRepo', () => new MongoLoginAttemptRepository()),
   memberCodeGenerator: () => singleton('memberCodeGenerator', () => new MongoMemberCodeGenerator()),
   appointment: () => singleton('appointmentRepo', () => new MongoAppointmentRepository()),
   service: () => singleton('serviceRepo', () => new MongoServiceRepository()),
@@ -165,7 +169,14 @@ export const useCases = {
     login: () =>
       singleton(
         'loginUC',
-        () => new LoginUseCase(repos.user(), JwtService, BcryptService, useCases.auth.ensureMemberCode())
+        () =>
+          new LoginUseCase(
+            repos.user(),
+            JwtService,
+            BcryptService,
+            useCases.auth.ensureMemberCode(),
+            repos.loginAttempt()
+          )
       ),
     searchUsers: () => singleton('searchUsersUC', () => new SearchUsersUseCase(repos.user())),
     setBirthday: () => singleton('setBirthdayUC', () => new SetBirthdayUseCase(repos.user())),
@@ -219,7 +230,9 @@ export const useCases = {
           )
       ),
     quote: () => singleton('quoteApptUC', () => new QuoteAppointmentUseCase(pricingService)),
-    birthdayPerk: () => singleton('birthdayPerkUC', () => new GetBirthdayPerkUseCase(repos.user(), repos.appointment()))
+    birthdayPerk: () =>
+      singleton('birthdayPerkUC', () => new GetBirthdayPerkUseCase(repos.user(), repos.appointment())),
+    bookingLimit: () => singleton('bookingLimitUC', () => new GetBookingLimitUseCase(repos.appointment()))
   },
   services: {
     create: () => singleton('createSvcUC', () => new CreateServiceUseCase(repos.service())),
@@ -376,6 +389,7 @@ export const useCases = {
     getAdminStandings: () =>
       singleton('getAdminStandingsUC', () => new GetAdminStandingsUseCase(repos.leagueStanding())),
     listEntries: () => singleton('listEntriesUC', () => new ListEntriesUseCase(repos.leagueEntry())),
+    reopenSeason: () => singleton('reopenSeasonUC', () => new ReopenSeasonUseCase(repos.leagueSeason())),
     getLastClosedSeason: () =>
       singleton('getLastClosedSeasonUC', () => new GetLastClosedSeasonUseCase(repos.leagueSeason()))
   }

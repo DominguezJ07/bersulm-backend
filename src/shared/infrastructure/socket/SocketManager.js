@@ -2,7 +2,7 @@ import { Server } from 'socket.io';
 import pino from 'pino';
 import env from '../../../config/env.js';
 import JwtService from '../jwt/JwtService.js';
-import { maskWinnerName } from '../../../domains/raffles/domain/RaffleRules.js';
+import { mapPublicRaffleWinner } from '../../../domains/raffles/domain/RaffleRules.js';
 
 const logger = pino({ name: 'socket' });
 
@@ -145,7 +145,10 @@ export const notifyAppointmentCancelledByAdmin = (appointment) => {
   const { userId, adminPayload, userPayload } = getAppointmentPayloads(appointment, 'cancelled');
   io.to('admins').emit('appointment:cancelled-by-admin', adminPayload);
   if (userId) {
-    io.to(`user:${userId}`).emit('appointment:cancelled-by-admin', userPayload);
+    io.to(`user:${userId}`).emit('appointment:cancelled-by-admin', {
+      ...userPayload,
+      cancelReason: appointment.cancelReason
+    });
   }
 };
 
@@ -159,10 +162,7 @@ export const notifyRaffleWinner = (raffle) => {
   if (!io || !raffle || raffle.isTest) return;
   const raffleId = raffle._id?.toString() || raffle.id || raffle._id;
   const prizeName = raffle.prize?.name || '';
-  const memberCode = raffle.winner?.memberCode;
-  const winnerDisplayName = maskWinnerName(raffle.winner?.name) + (memberCode ? ` · ${memberCode}` : '');
-
-  io.to('global').emit('raffle:winner', { raffleId, prizeName, winnerDisplayName });
+  io.to('global').emit('raffle:winner', { raffleId, prizeName, ...mapPublicRaffleWinner(raffle.winner) });
 
   const userId = raffle.winner?.userId?.toString() || raffle.winnerId?.toString();
   if (userId) {

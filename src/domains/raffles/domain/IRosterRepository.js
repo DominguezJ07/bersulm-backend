@@ -2,7 +2,7 @@
  * Interface for Roster Participant repository.
  */
 export class IRosterRepository {
-  async findAll({ includeInactive = true } = {}) {
+  async findAll({ includeInactive: _includeInactive = true } = {}) {
     throw new Error('Method not implemented');
   }
 
@@ -10,11 +10,11 @@ export class IRosterRepository {
     throw new Error('Method not implemented');
   }
 
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Method not implemented');
   }
 
-  async findByUserId(userId) {
+  async findByUserId(_userId) {
     throw new Error('Method not implemented');
   }
 
@@ -22,23 +22,23 @@ export class IRosterRepository {
     return await this.findByUserId(userId);
   }
 
-  async findByNameKeys(keys) {
+  async findByNameKeys(_keys) {
     throw new Error('Method not implemented');
   }
 
-  async findManualByNameKeys(keys) {
+  async findManualByNameKeys(_keys) {
     throw new Error('Method not implemented');
   }
 
-  async insertMany(entries) {
+  async insertMany(_entries) {
     throw new Error('Method not implemented');
   }
 
-  async updateById(id, data) {
+  async updateById(_id, _data) {
     throw new Error('Method not implemented');
   }
 
-  async deleteById(id) {
+  async deleteById(_id) {
     throw new Error('Method not implemented');
   }
 

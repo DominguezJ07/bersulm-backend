@@ -64,10 +64,14 @@ describe('League Seasons & Admin Use Cases', () => {
       expect(result.winners[0]).toEqual({
         position: 1,
         userId: 'u1',
-        name: 'Nombre u1',
+        displayName: 'Nombre U.',
         memberCode: 'BM-1001',
         points: 150
       });
+      expect(mockSeasonRepo.closeSeason).toHaveBeenCalledWith(
+        current,
+        expect.objectContaining({ winners: expect.arrayContaining([expect.objectContaining({ name: 'Nombre u1' })]) })
+      );
     });
 
     it('cerrar dos veces → 409', async () => {

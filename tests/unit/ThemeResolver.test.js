@@ -1,5 +1,27 @@
+import { jest } from '@jest/globals';
 import { resolveActiveTheme } from '../../src/domains/appearance/domain/ThemeResolver.js';
 import { DEFAULT_THEME_KEY } from '../../src/domains/appearance/domain/ThemePresets.js';
+import { GetActiveThemeUseCase } from '../../src/domains/appearance/application/GetActiveThemeUseCase.js';
+
+it('devuelve el tema global al comenzar y terminar su horario, aunque se haya consultado justo antes', async () => {
+  const schedule = {
+    themeKey: 'navidad',
+    startsAt: new Date('2026-12-01T05:00:00Z'),
+    endsAt: new Date('2026-12-26T05:00:00Z')
+  };
+  const repository = {
+    getManual: jest.fn().mockResolvedValue(null),
+    findActiveSchedules: jest.fn(async (date) =>
+      date >= schedule.startsAt && date < schedule.endsAt ? [schedule] : []
+    )
+  };
+  const useCase = new GetActiveThemeUseCase(repository);
+
+  await expect(useCase.execute(new Date('2026-12-01T04:59:59Z'))).resolves.toMatchObject({ key: DEFAULT_THEME_KEY });
+  await expect(useCase.execute(schedule.startsAt)).resolves.toMatchObject({ key: 'navidad', source: 'schedule' });
+  await expect(useCase.execute(new Date('2026-12-26T04:59:59Z'))).resolves.toMatchObject({ key: 'navidad' });
+  await expect(useCase.execute(schedule.endsAt)).resolves.toMatchObject({ key: DEFAULT_THEME_KEY });
+});
 
 describe('ThemeResolver', () => {
   const now = new Date('2026-10-15T12:00:00Z');

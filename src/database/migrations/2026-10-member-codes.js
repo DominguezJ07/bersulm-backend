@@ -3,7 +3,7 @@ import { config } from 'dotenv';
 import { UserModel } from '../../domains/auth/infrastructure/UserModel.js';
 import { MongoMemberCodeGenerator } from '../../domains/auth/infrastructure/MongoMemberCodeGenerator.js';
 
-config();
+config({ quiet: true });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -46,10 +46,15 @@ export async function runMigration() {
 
   for (const client of clientsWithoutCode) {
     const code = await generator.next();
+    const result = await UserModel.updateOne(
+      { _id: client._id, memberCode: null },
+      { $set: { memberCode: code } },
+      { overwriteImmutable: true }
+    );
+    if (result.modifiedCount !== 1) continue;
+
     if (!firstCode) firstCode = code;
     lastCode = code;
-
-    await UserModel.updateOne({ _id: client._id, memberCode: null }, { $set: { memberCode: code } });
     count++;
   }
 

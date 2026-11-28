@@ -37,6 +37,14 @@ export class MongoRaffleRepository extends IRaffleRepository {
     return { raffles: docs.map((d) => this._mapToRaffle(d)), total };
   }
 
+  async findLastCompletedPublic() {
+    const doc = await RaffleModel.findOne({ status: 'completed', isTest: false, winner: { $ne: null } })
+      .sort({ 'draw.spunAt': -1, raffleDate: -1 })
+      .select('winner.name winner.memberCode')
+      .lean();
+    return doc ? { raffleId: doc._id.toString(), winner: doc.winner } : null;
+  }
+
   async findByMonth(month) {
     const doc = await RaffleModel.findOne({ month }).lean();
     return doc ? this._mapToRaffle(doc) : null;

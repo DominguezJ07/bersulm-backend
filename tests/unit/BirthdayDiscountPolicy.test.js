@@ -1,7 +1,6 @@
 import {
   BirthdayDiscountPolicy,
-  DISCOUNT_PERCENT,
-  ELIGIBLE_CATEGORIES
+  DISCOUNT_PERCENT
 } from '../../src/domains/appointments/domain/BirthdayDiscountPolicy.js';
 
 describe('BirthdayDiscountPolicy', () => {

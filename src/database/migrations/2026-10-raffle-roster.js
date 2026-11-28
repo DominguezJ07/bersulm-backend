@@ -5,7 +5,7 @@ import { RaffleModel } from '../../domains/raffles/infrastructure/RaffleModel.js
 import { RosterParticipantModel } from '../../domains/raffles/infrastructure/RosterParticipantModel.js';
 import { UserModel } from '../../domains/auth/infrastructure/UserModel.js';
 
-config();
+config({ quiet: true });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

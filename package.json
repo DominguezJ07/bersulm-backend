@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "nodemon src/server.js | pino-pretty",
     "start": "node src/server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --detectOpenHandles",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --detectOpenHandles --testPathIgnorePatterns=tests/integration/",
+    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --detectOpenHandles --testPathPatterns=tests/integration/",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch --forceExit --detectOpenHandles",
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --detectOpenHandles --coverage",
     "lint": "eslint src/ tests/",

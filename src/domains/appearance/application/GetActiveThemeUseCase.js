@@ -37,10 +37,14 @@ export class GetActiveThemeUseCase {
       decor: preset.decor
     };
 
-    this._cache = {
-      value: result,
-      expiresAt: nowTime + 60 * 1000
-    };
+    // Desde el tema predeterminado, un horario puede empezar antes de que venza la caché.
+    this._cache =
+      resolved.source === 'default'
+        ? null
+        : {
+            value: result,
+            expiresAt: Math.min(nowTime + 60_000, resolved.validUntil?.getTime() ?? Infinity)
+          };
 
     return result;
   }

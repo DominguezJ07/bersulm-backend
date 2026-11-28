@@ -10,26 +10,26 @@ export class IRewardRepository {
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<import('./Reward.entity').Reward | null>}
    */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./Reward.entity').Reward} reward
+   * @param {import('./Reward.entity').Reward} _reward
    * @returns {Promise<import('./Reward.entity').Reward>}
    */
-  async save(reward) {
+  async save(_reward) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./Reward.entity').Reward} reward
+   * @param {import('./Reward.entity').Reward} _reward
    * @returns {Promise<import('./Reward.entity').Reward>}
    */
-  async update(reward) {
+  async update(_reward) {
     throw new Error('Not implemented');
   }
 
@@ -41,10 +41,10 @@ export class IRewardRepository {
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<void>}
    */
-  async delete(id) {
+  async delete(_id) {
     throw new Error('Not implemented');
   }
 }

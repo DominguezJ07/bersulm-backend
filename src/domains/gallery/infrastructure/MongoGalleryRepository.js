@@ -2,11 +2,6 @@ import { GalleryModel } from './GalleryModel.js';
 import { GalleryItem } from '../domain/GalleryItem.entity.js';
 import { IGalleryRepository } from '../domain/IGalleryRepository.js';
 
-// Sincronizar índices para remover cualquier índice unique residual en Mongo
-GalleryModel.syncIndexes().catch((err) => {
-  console.warn('GalleryModel.syncIndexes warning:', err.message);
-});
-
 export class MongoGalleryRepository extends IGalleryRepository {
   async findAll() {
     const docs = await GalleryModel.find().sort({ createdAt: -1 }).lean();

@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
       day: { type: Number, min: 1, max: 31 },
       _id: false
     },
+    birthdayLockedAt: { type: Date, select: false },
     memberCode: { type: String, default: null, immutable: true },
     fcmTokens: [{ type: String }]
   },

@@ -3,85 +3,85 @@
  */
 export class ILoyaltyRepository {
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard | null>}
    */
-  async findByUserId(userId) {
+  async findByUserId(_userId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard | null>}
    */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./LoyaltyCard.entity').LoyaltyCard} card
+   * @param {import('./LoyaltyCard.entity').LoyaltyCard} _card
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async save(card) {
+  async save(_card) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {import('./LoyaltyCard.entity').LoyaltyCard} card
-   * @param {Object} [extraConditions]
+   * @param {import('./LoyaltyCard.entity').LoyaltyCard} _card
+   * @param {Object} [_extraConditions]
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async update(card, extraConditions = {}) {
+  async update(_card, _extraConditions = {}) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
-   * @param {string} rewardId
+   * @param {string} _userId
+   * @param {string} _rewardId
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async useReward(userId, rewardId) {
+  async useReward(_userId, _rewardId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async addVisit(userId) {
+  async addVisit(_userId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async incrementVisit(userId) {
+  async incrementVisit(_userId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
-   * @param {number} [threshold]
+   * @param {string} _userId
+   * @param {number} [_threshold]
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard | null>}
    */
-  async markRewardPendingIfReached(userId, threshold = 5) {
+  async markRewardPendingIfReached(_userId, _threshold = 5) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string} userId
+   * @param {string} _userId
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard>}
    */
-  async resetCard(userId) {
+  async resetCard(_userId) {
     throw new Error('Not implemented');
   }
 
   /**
-   * @param {string[]} userIds
+   * @param {string[]} _userIds
    * @returns {Promise<import('./LoyaltyCard.entity').LoyaltyCard[]>}
    */
-  async findByUserIds(userIds) {
+  async findByUserIds(_userIds) {
     throw new Error('Not implemented');
   }
 }

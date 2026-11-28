@@ -7,7 +7,7 @@ export class MongoLeagueSeasonRepository extends ILeagueSeasonRepository {
   }
 
   async findOrCreate(season) {
-    const existing = await LeagueSeasonModel.findOne({ season }).lean();
+    const existing = await this.findBySeason(season);
     if (existing) {
       return existing;
     }
@@ -28,8 +28,11 @@ export class MongoLeagueSeasonRepository extends ILeagueSeasonRepository {
         { upsert: true, new: true, setDefaultsOnInsert: true }
       ).lean();
       return created;
-    } catch {
-      return LeagueSeasonModel.findOne({ season }).lean();
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      const concurrentSeason = await this.findBySeason(season);
+      if (!concurrentSeason) throw error;
+      return concurrentSeason;
     }
   }
 
@@ -41,9 +44,9 @@ export class MongoLeagueSeasonRepository extends ILeagueSeasonRepository {
     ).lean();
   }
 
-  async closeSeason(season, { winners, closedBy, closedAt = new Date() }) {
+  async closeSeason(season, { winners, closedBy, closedAt = new Date(), reopenedAt = null }) {
     return LeagueSeasonModel.findOneAndUpdate(
-      { season },
+      { season, status: { $ne: 'closed' }, reopenedAt },
       {
         $set: {
           status: 'closed',
@@ -53,6 +56,14 @@ export class MongoLeagueSeasonRepository extends ILeagueSeasonRepository {
         }
       },
       { new: true }
+    ).lean();
+  }
+
+  async reopenSeason(season, { reopenedBy, reopenedAt = new Date() }) {
+    return LeagueSeasonModel.findOneAndUpdate(
+      { season, status: 'closed' },
+      { $set: { status: 'open', winners: [], closedAt: null, reopenedAt, reopenedBy } },
+      { returnDocument: 'after' }
     ).lean();
   }
 

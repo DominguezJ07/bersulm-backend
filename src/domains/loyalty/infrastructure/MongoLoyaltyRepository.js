@@ -26,7 +26,7 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
       claimedAt: card.claimedAt,
       claimedRewards: card.claimedRewards,
       minigameCards: card.minigameCards,
-      version: card.version !== undefined ? card.version : 0
+      version: card.version ?? 0
     });
     const saved = await doc.save();
     return this._mapToEntity(saved.toObject());
@@ -111,6 +111,9 @@ export class MongoLoyaltyRepository extends ILoyaltyRepository {
   }
 
   async incrementVisit(userId) {
+    // MongoDB no puede incrementar una versión guardada como null.
+    await LoyaltyCardModel.updateOne({ userId, version: { $type: 'null' } }, { $set: { version: 0 } });
+
     const doc = await LoyaltyCardModel.findOneAndUpdate(
       { userId },
       {

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { config } from 'dotenv';
-config();
+config({ quiet: true });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

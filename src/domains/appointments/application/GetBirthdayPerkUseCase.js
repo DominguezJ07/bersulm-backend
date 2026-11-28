@@ -14,27 +14,25 @@ export class GetBirthdayPerkUseCase {
   }
 
   /**
-   * @param {{ userId: string }} params
-   * @returns {Promise<{ isBirthday: boolean, available: boolean, discountPercent: number, eligibleCategories: string[], today: string }>}
+   * @param {{ userId: string, date?: string }} params
+   * @returns {Promise<{ eligibleForDate: boolean, available: boolean, discountPercent: number, eligibleCategories: string[], usedThisYear: boolean }>}
    */
-  async execute({ userId }) {
+  async execute({ userId, date }) {
     const user = await this.userRepository.findById(userId);
     const birthday = user?.birthday || null;
 
-    const today = todayInTimezone(env.APP_TIMEZONE);
-    const isBirthday = !!birthday && Birthday.matches(birthday, today);
-
-    const usedCount = isBirthday
-      ? await this.appointmentRepository.countBirthdayDiscountsByUserAndYear(userId, today.year)
-      : 0;
-    const available = isBirthday && usedCount === 0;
+    const [year, month, day] = date?.split('-').map(Number) ?? [];
+    const targetDate = date ? { year, month, day } : todayInTimezone(env.APP_TIMEZONE);
+    const eligibleForDate = !!birthday && Birthday.matches(birthday, targetDate, { exact: true });
+    const usedThisYear =
+      (await this.appointmentRepository.countBirthdayDiscountsByUserAndYear(userId, targetDate.year)) > 0;
 
     return {
-      isBirthday,
-      available,
+      eligibleForDate,
+      available: eligibleForDate && !usedThisYear,
       discountPercent: DISCOUNT_PERCENT,
       eligibleCategories: ELIGIBLE_CATEGORIES,
-      today: today.iso
+      usedThisYear
     };
   }
 }

@@ -1,12 +1,28 @@
 import { jest } from '@jest/globals';
 import mongoose from 'mongoose';
-import { runMigration } from '../../../scripts/migrate-loyalty-version.js';
 import { LoyaltyCardModel } from '../../../src/domains/loyalty/infrastructure/LoyaltyCardModel.js';
 
 describe('scripts/migrate-loyalty-version.js', () => {
-  beforeEach(() => {
-    jest.restoreAllMocks();
+  let runMigration;
+
+  beforeAll(async () => {
+    jest.unstable_mockModule('dotenv', () => ({ config: jest.fn() }));
+    const testEnv = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      MONGODB_URI: 'mongodb://localhost:27017/bersulm_test'
+    });
+    try {
+      ({ runMigration } = await import('../../../scripts/migrate-loyalty-version.js'));
+    } finally {
+      testEnv.restore();
+    }
   });
+
+  beforeEach(() => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it('actualiza tarjetas sin version usando updateMany con version: 0', async () => {
     jest.spyOn(mongoose, 'connect').mockResolvedValue(true);

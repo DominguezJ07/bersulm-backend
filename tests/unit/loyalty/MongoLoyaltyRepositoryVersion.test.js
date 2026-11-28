@@ -100,6 +100,7 @@ describe('MongoLoyaltyRepository - Version Handling & Atomic Operations', () => 
 
   it('incrementVisit ejecuta findOneAndUpdate con $inc, $setOnInsert y upsert: true', async () => {
     const userId = '507f1f77bcf86cd799439099';
+    const mockUpdateOne = jest.spyOn(LoyaltyCardModel, 'updateOne').mockResolvedValue({ modifiedCount: 1 });
     const mockFindOneAndUpdate = jest.spyOn(LoyaltyCardModel, 'findOneAndUpdate').mockReturnValue({
       lean: jest.fn().mockResolvedValue({
         _id: '507f1f77bcf86cd799439011',
@@ -114,6 +115,7 @@ describe('MongoLoyaltyRepository - Version Handling & Atomic Operations', () => 
 
     const result = await repository.incrementVisit(userId);
 
+    expect(mockUpdateOne).toHaveBeenCalledWith({ userId, version: { $type: 'null' } }, { $set: { version: 0 } });
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
       { userId },
       {
@@ -124,6 +126,17 @@ describe('MongoLoyaltyRepository - Version Handling & Atomic Operations', () => 
     );
     expect(result.visits).toBe(1);
     expect(result.version).toBe(1);
+  });
+
+  it('guarda una tarjeta nueva con version 0', async () => {
+    const userId = '507f1f77bcf86cd799439099';
+    jest.spyOn(LoyaltyCardModel.prototype, 'save').mockImplementation(async function () {
+      return this;
+    });
+
+    const card = await repository.save(LoyaltyCard.create({ userId }));
+
+    expect(card.version).toBe(0);
   });
 
   it('markRewardPendingIfReached ejecuta findOneAndUpdate con $gte, status $ne y $unset del minijuego', async () => {

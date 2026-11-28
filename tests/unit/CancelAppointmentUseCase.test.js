@@ -1,9 +1,6 @@
 import { jest } from '@jest/globals';
 import { CancelAppointmentUseCase } from '../../src/domains/appointments/application/CancelAppointmentUseCase.js';
-import {
-  CannotCancelPastAppointment,
-  AppointmentNotFound
-} from '../../src/domains/appointments/domain/AppointmentErrors.js';
+import { CancelTooLate, AppointmentNotFound } from '../../src/domains/appointments/domain/AppointmentErrors.js';
 import { ConflictError } from '../../src/shared/domain/DomainError.js';
 
 describe('CancelAppointmentUseCase', () => {
@@ -30,8 +27,7 @@ describe('CancelAppointmentUseCase', () => {
     await expect(useCase.execute('app1', 'different-user', 'Reason')).rejects.toThrow(AppointmentNotFound);
   });
 
-  it('cancelación respeta America/Bogota y rechaza citas pasadas por comparación de string', async () => {
-    // Appointment in a past date/time string is strictly rejected
+  it('rechaza la cancelación de una cita pasada con el código CANCEL_TOO_LATE', async () => {
     mockAppointmentRepo.findById.mockResolvedValue({
       _id: 'app1',
       userId: 'user1',
@@ -40,7 +36,30 @@ describe('CancelAppointmentUseCase', () => {
       time: '10:00'
     });
 
-    await expect(useCase.execute('app1', 'user1', 'Motivo')).rejects.toThrow(CannotCancelPastAppointment);
+    await expect(useCase.execute('app1', 'user1', 'Motivo')).rejects.toThrow(CancelTooLate);
+  });
+
+  it('permite cancelar una confirmada a tres horas y rechaza otra a una hora en APP_TIMEZONE', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-27T15:00:00Z') });
+    try {
+      const appointment = { _id: 'app1', userId: 'user1', status: 'confirmed', date: '2026-11-27' };
+      mockAppointmentRepo.findById
+        .mockResolvedValueOnce({ ...appointment, time: '13:00' })
+        .mockResolvedValueOnce({ ...appointment, time: '12:00' })
+        .mockResolvedValueOnce({ ...appointment, time: '11:00' });
+      mockAppointmentRepo.updateStatusIfCurrent.mockResolvedValue({ ...appointment, status: 'cancelled' });
+
+      await expect(useCase.execute('app1', 'user1')).resolves.toMatchObject({ status: 'cancelled' });
+      await expect(useCase.execute('app1', 'user1')).resolves.toMatchObject({ status: 'cancelled' });
+      await expect(useCase.execute('app1', 'user1')).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'CANCEL_TOO_LATE',
+        message: 'Faltan menos de 2 horas. Escríbenos por WhatsApp para cancelar.'
+      });
+      expect(mockAppointmentRepo.updateStatusIfCurrent).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('permite cancelar cita futura y actualiza atómicamente', async () => {

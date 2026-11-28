@@ -3,6 +3,16 @@ import { maskWinnerName } from '../../../shared/domain/maskName.js';
 export { maskWinnerName };
 
 /**
+ * @param {{ name?: string, memberCode?: string|null }} [winner]
+ * @returns {{ winnerDisplayName: string, memberCode: string|null }}
+ */
+export function mapPublicRaffleWinner(winner) {
+  const memberCode = winner?.memberCode || null;
+  const winnerDisplayName = maskWinnerName(winner?.name) + (memberCode ? ` · ${memberCode}` : '');
+  return { winnerDisplayName, memberCode };
+}
+
+/**
  * Computes the lifecycle phase of a raffle:
  * 'cancelled' | 'completed' | 'scheduled' | 'ready'
  *

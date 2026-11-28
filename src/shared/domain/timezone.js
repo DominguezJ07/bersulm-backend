@@ -1,9 +1,10 @@
 /**
  * Returns the current date and time in the specified timezone using Intl.
  * @param {string} [tz='America/Bogota']
+ * @param {Date} [instant]
  * @returns {{ date: string, time: string }} date as 'YYYY-MM-DD', time as 'HH:mm'
  */
-export function nowInTimezone(tz = 'America/Bogota') {
+export function nowInTimezone(tz = 'America/Bogota', instant = new Date()) {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: tz,
     year: 'numeric',
@@ -14,7 +15,7 @@ export function nowInTimezone(tz = 'America/Bogota') {
     hour12: false
   });
 
-  const parts = formatter.formatToParts(new Date());
+  const parts = formatter.formatToParts(instant);
   const get = (type) => parts.find((p) => p.type === type)?.value;
 
   const year = get('year');

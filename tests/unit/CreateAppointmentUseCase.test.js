@@ -1,5 +1,8 @@
 import { jest } from '@jest/globals';
 import { CreateAppointmentUseCase } from '../../src/domains/appointments/application/CreateAppointmentUseCase.js';
+import { GetBookingLimitUseCase } from '../../src/domains/appointments/application/GetBookingLimitUseCase.js';
+import { AppointmentModel } from '../../src/domains/appointments/infrastructure/AppointmentModel.js';
+import { MongoAppointmentRepository } from '../../src/domains/appointments/infrastructure/MongoAppointmentRepository.js';
 import { ValidationError } from '../../src/shared/domain/DomainError.js';
 import { ServiceNotFound } from '../../src/domains/services/domain/ServiceErrors.js';
 import { nowInTimezone } from '../../src/shared/domain/timezone.js';
@@ -12,9 +15,10 @@ describe('CreateAppointmentUseCase', () => {
 
   beforeEach(() => {
     mockAppointmentRepo = {
+      countActiveByUser: jest.fn().mockResolvedValue(0),
       findByDate: jest.fn().mockResolvedValue([]),
       findBlockedSlots: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation((data) => Promise.resolve({ _id: 'app123', ...data }))
+      save: jest.fn().mockImplementation((data) => Promise.resolve({ _id: 'app123', ...data }))
     };
 
     mockServiceRepo = {
@@ -37,6 +41,57 @@ describe('CreateAppointmentUseCase', () => {
     };
 
     useCase = new CreateAppointmentUseCase(mockAppointmentRepo, mockServiceRepo, mockPricingService);
+  });
+
+  describe('límite de reservas activas', () => {
+    const booking = {
+      userId: '507f1f77bcf86cd799439012',
+      serviceId: '507f1f77bcf86cd799439011',
+      date: '2026-11-28',
+      time: '10:00'
+    };
+
+    beforeEach(() => jest.useFakeTimers({ now: new Date('2026-11-27T15:00:00Z') }));
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    it('acepta dos pedidos concurrentes y rechaza el tercero con el código del límite', async () => {
+      mockAppointmentRepo.countActiveByUser.mockImplementation(async () => mockAppointmentRepo.save.mock.calls.length);
+
+      const results = await Promise.allSettled(
+        ['10:00', '10:30', '11:00'].map((time) => useCase.execute({ ...booking, time }))
+      );
+
+      expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled', 'rejected']);
+      expect(results[2].reason).toMatchObject({ statusCode: 409, code: 'ACTIVE_APPOINTMENTS_LIMIT' });
+      expect(mockAppointmentRepo.save).toHaveBeenCalledTimes(2);
+      await expect(new GetBookingLimitUseCase(mockAppointmentRepo).execute(booking)).resolves.toEqual({
+        active: 2,
+        max: 2,
+        canBook: false
+      });
+    });
+
+    it('permite reservar al admin sin aplicar el límite', async () => {
+      mockAppointmentRepo.countActiveByUser.mockResolvedValue(2);
+      await expect(useCase.execute({ ...booking, role: 'admin' })).resolves.toMatchObject({ status: 'pending' });
+      expect(mockAppointmentRepo.countActiveByUser).not.toHaveBeenCalled();
+    });
+
+    it('excluye citas canceladas, completadas y pasadas del conteo', async () => {
+      const countDocuments = jest.spyOn(AppointmentModel, 'countDocuments').mockResolvedValue(0);
+      const repository = new MongoAppointmentRepository();
+
+      await repository.countActiveByUser(booking.userId, { date: '2026-11-27', time: '10:00' });
+
+      expect(countDocuments).toHaveBeenCalledWith({
+        userId: booking.userId,
+        status: { $in: ['pending', 'confirmed'] },
+        $or: [{ date: { $gt: '2026-11-27' } }, { date: '2026-11-27', time: { $gte: '10:00' } }]
+      });
+    });
   });
 
   it('rejects invalid slot time "03:00" with ValidationError 400', async () => {

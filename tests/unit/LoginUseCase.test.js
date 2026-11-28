@@ -17,12 +17,24 @@ const mockBcryptService = {
   hash: jest.fn()
 };
 
+const mockLoginAttemptRepository = {
+  getStatus: jest.fn().mockResolvedValue(null),
+  registerFailure: jest.fn(),
+  reset: jest.fn()
+};
+
 describe('LoginUseCase', () => {
   let useCase;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useCase = new LoginUseCase(mockUserRepository, mockTokenService, mockBcryptService);
+    useCase = new LoginUseCase(
+      mockUserRepository,
+      mockTokenService,
+      mockBcryptService,
+      null,
+      mockLoginAttemptRepository
+    );
   });
 
   it('should throw InvalidCredentials when user not found', async () => {
@@ -90,7 +102,8 @@ describe('LoginUseCase', () => {
       mockUserRepository,
       mockTokenService,
       mockBcryptService,
-      mockEnsureMemberCode
+      mockEnsureMemberCode,
+      mockLoginAttemptRepository
     );
 
     mockUserRepository.findByEmail.mockResolvedValue(mockUser);
@@ -118,8 +131,10 @@ describe('LoginUseCase', () => {
     mockUserRepository.findByEmail.mockResolvedValue(mockBlockedUser);
     mockBcryptService.compare.mockResolvedValue(true);
 
-    await expect(useCase.execute({ email: 'bloqueado@test.com', password: 'correct_password' })).rejects.toThrow(
-      'Tu cuenta está bloqueada. Contacta a la barbería.'
-    );
+    await expect(useCase.execute({ email: 'bloqueado@test.com', password: 'correct_password' })).rejects.toMatchObject({
+      statusCode: 403,
+      code: 'ACCOUNT_BLOCKED',
+      message: 'Tu cuenta está bloqueada. Contacta a la barbería.'
+    });
   });
 });

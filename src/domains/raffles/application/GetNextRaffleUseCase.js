@@ -1,5 +1,5 @@
 import { computeDefaultRaffleDate } from '../domain/RaffleSchedule.js';
-import { computePhase } from '../domain/RaffleRules.js';
+import { computePhase, mapPublicRaffleWinner } from '../domain/RaffleRules.js';
 
 export class GetNextRaffleUseCase {
   constructor(raffleRepository, { offset = '-05:00', hour = 19 } = {}) {
@@ -10,7 +10,13 @@ export class GetNextRaffleUseCase {
 
   async execute(now = new Date()) {
     const nowDate = now instanceof Date ? now : new Date(now);
-    const current = await this.raffleRepository.findNextPublic();
+    const [current, lastCompleted] = await Promise.all([
+      this.raffleRepository.findNextPublic(),
+      this.raffleRepository.findLastCompletedPublic()
+    ]);
+    const latestWinner = lastCompleted
+      ? { raffleId: lastCompleted.raffleId, ...mapPublicRaffleWinner(lastCompleted.winner) }
+      : null;
 
     let raffleDate;
     let source;
@@ -48,7 +54,8 @@ export class GetNextRaffleUseCase {
       countdown,
       prizeName,
       prizeDescription,
-      prizeImage
+      prizeImage,
+      latestWinner
     };
   }
 }

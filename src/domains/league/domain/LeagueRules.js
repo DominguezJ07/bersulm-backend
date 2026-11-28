@@ -1,8 +1,27 @@
 import env from '../../../config/env.js';
 import { nowInTimezone } from '../../../shared/domain/timezone.js';
+import { maskName } from '../../../shared/domain/maskName.js';
 
 export const MAX_MANUAL = 500;
 export const TOP_PUBLIC = 20;
+
+/**
+ * @param {Array<Object>} [winners]
+ * @returns {Array<Object>}
+ */
+export function mapLeagueWinners(winners) {
+  if (!Array.isArray(winners)) return [];
+
+  return winners
+    .filter((winner) => Number.isInteger(winner?.position) && Number.isFinite(winner.points))
+    .map(({ position, userId, name, displayName, memberCode, points }) => ({
+      position,
+      userId: typeof userId?.toString === 'function' ? userId.toString() : userId,
+      displayName: maskName(name ?? displayName),
+      memberCode: memberCode || null,
+      points
+    }));
+}
 
 /**
  * Returns current season 'YYYY-MM' in APP_TIMEZONE (America/Bogota)

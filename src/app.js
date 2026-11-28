@@ -58,6 +58,14 @@ app.use(
   })
 );
 
+app.get('/api/v1/health', (_req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.use('/api/v1', (req, res, next) => {
   if (mongoose.connection.readyState !== 1) {
     return res.status(503).json({
@@ -83,7 +91,7 @@ const authLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Demasiados intentos, por favor intenta más tarde' }
+  message: { success: false, message: 'Demasiadas solicitudes. Intenta en unos minutos.' }
 });
 
 app.use('/api/v1/', apiLimiter);
@@ -100,19 +108,6 @@ app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/appearance', appearanceRoutes);
 app.use('/api/v1/league', leagueRoutes);
-
-app.get('/api/v1/health', async (req, res) => {
-  const dbState = mongoose.connection.readyState;
-  const dbStatus = dbState === 1 ? 'connected' : 'disconnected';
-
-  res.json({
-    status: dbStatus === 'connected' ? 'ok' : 'degraded',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    database: dbStatus,
-    memory: process.memoryUsage()
-  });
-});
 
 if (!isProduction) {
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

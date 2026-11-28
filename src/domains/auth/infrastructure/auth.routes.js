@@ -7,6 +7,7 @@ import {
   validateSearchUsers,
   validateFcmToken,
   validateBirthday,
+  validateAdminBirthday,
   validateListClients,
   validateUserId,
   validateSetClientStatus,
@@ -52,6 +53,10 @@ router.get('/admin/users/:userId', authMiddleware, adminMiddleware, validateUser
 
 router.patch('/admin/users/:userId/status', authMiddleware, adminMiddleware, validateSetClientStatus, (req, res) =>
   authController.setClientStatus(req, res)
+);
+
+router.patch('/admin/users/:id/birthday', authMiddleware, adminMiddleware, validateAdminBirthday, (req, res) =>
+  authController.setBirthdayAsAdmin(req, res)
 );
 
 router.post('/register', validateRegister, (req, res) => authController.register(req, res));

@@ -37,18 +37,26 @@ export class AppointmentController {
     this.updateAppointmentStatusUseCase = useCases.appointments.updateStatus();
     this.quoteAppointmentUseCase = useCases.appointments.quote();
     this.getBirthdayPerkUseCase = useCases.appointments.birthdayPerk();
+    this.getBookingLimitUseCase = useCases.appointments.bookingLimit();
   }
 
   async create(req, res) {
     try {
-      const userId = req.user.id;
-      const { serviceId, date, time } = req.body;
+      const { id: userId, role } = req.user;
+      const { serviceId, date, time, applyBirthdayDiscount } = req.body;
 
       if (!serviceId || !date || !time) {
         return res.status(400).json({ success: false, message: 'serviceId, date and time are required' });
       }
 
-      const appointment = await this.createAppointmentUseCase.execute({ userId, serviceId, date, time });
+      const appointment = await this.createAppointmentUseCase.execute({
+        userId,
+        role,
+        serviceId,
+        date,
+        time,
+        applyBirthdayDiscount
+      });
 
       // Popular datos para la notificación del admin
       try {
@@ -114,9 +122,20 @@ export class AppointmentController {
   async birthdayPerk(req, res) {
     try {
       const userId = req.user.id;
-      const perk = await this.getBirthdayPerkUseCase.execute({ userId });
+      const perk = await this.getBirthdayPerkUseCase.execute({ userId, date: req.query.date });
       const { statusCode, body } = ApiResponse.success(perk);
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async bookingLimit(req, res) {
+    try {
+      const { id: userId, role } = req.user;
+      const result = await this.getBookingLimitUseCase.execute({ userId, role });
+      const { statusCode, body } = ApiResponse.success(result, 200);
+      return res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);
     }
@@ -310,7 +329,7 @@ export class AppointmentController {
       notifyAppointmentCancelledByAdmin(updated);
       await sendPushToOwner(updated, {
         title: '❌ Cita cancelada',
-        body: `Tu cita del ${updated.date} a las ${updated.time} fue cancelada por el administrador.`,
+        body: `Tu cita del ${updated.date} a las ${updated.time} fue cancelada: ${updated.cancelReason}`,
         data: {
           type: 'appointment_cancelled_by_admin',
           appointmentId: updated._id.toString()

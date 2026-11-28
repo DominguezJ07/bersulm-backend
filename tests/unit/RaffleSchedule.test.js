@@ -47,11 +47,12 @@ describe('RaffleSchedule domain service', () => {
 describe('GetNextRaffleUseCase', () => {
   const mockRaffleRepository = {
     findNextPublic: jest.fn(),
-    findCurrent: jest.fn()
+    findLastCompletedPublic: jest.fn()
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRaffleRepository.findLastCompletedPublic.mockResolvedValue(null);
   });
 
   it('should return default raffle schedule when there is no active raffle', async () => {
@@ -69,7 +70,8 @@ describe('GetNextRaffleUseCase', () => {
       countdown: Math.floor((new Date('2026-11-01T00:00:00.000Z').getTime() - now.getTime()) / 1000),
       prizeName: null,
       prizeDescription: null,
-      prizeImage: null
+      prizeImage: null,
+      latestWinner: null
     });
     expect(result.countdown).toBeGreaterThan(0);
   });
@@ -86,6 +88,10 @@ describe('GetNextRaffleUseCase', () => {
       }
     };
     mockRaffleRepository.findNextPublic.mockResolvedValue(activeRaffle);
+    mockRaffleRepository.findLastCompletedPublic.mockResolvedValue({
+      raffleId: 'raffle_122',
+      winner: { name: 'Ana Torres', memberCode: 'BS012' }
+    });
     const useCase = new GetNextRaffleUseCase(mockRaffleRepository, { offset: '-05:00', hour: 19 });
 
     const now = new Date('2026-10-20T12:00:00-05:00');
@@ -99,7 +105,8 @@ describe('GetNextRaffleUseCase', () => {
       countdown: Math.floor((new Date('2026-10-25T19:00:00-05:00').getTime() - now.getTime()) / 1000),
       prizeName: 'Corte Gratis y Producto',
       prizeDescription: 'Premio especial',
-      prizeImage: 'https://example.com/prize.jpg'
+      prizeImage: 'https://example.com/prize.jpg',
+      latestWinner: { raffleId: 'raffle_122', winnerDisplayName: 'Ana T. · BS012', memberCode: 'BS012' }
     });
     expect(result.countdown).toBeGreaterThan(0);
   });

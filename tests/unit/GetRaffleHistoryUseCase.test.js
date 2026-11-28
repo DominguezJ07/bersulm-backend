@@ -38,6 +38,8 @@ describe('GetRaffleHistoryUseCase', () => {
 
     expect(result.raffles).toHaveLength(2);
     expect(result.raffles[0].winnerDisplayName).toBe('Juan P. · BS012');
+    expect(result.raffles[0].memberCode).toBe('BS012');
     expect(result.raffles[1].winnerDisplayName).toBe('Carlos G.');
+    expect(result.raffles[1].memberCode).toBeNull();
   });
 });

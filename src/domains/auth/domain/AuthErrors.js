@@ -19,7 +19,13 @@ export class UserAlreadyExists extends DomainError {
 }
 
 export class AccountBlockedError extends DomainError {
-  constructor(message = 'Tu cuenta está bloqueada. Contacta a la barbería.') {
-    super(message, 403);
+  constructor() {
+    super('Tu cuenta está bloqueada. Contacta a la barbería.', 403, 'ACCOUNT_BLOCKED');
+  }
+}
+
+export class TooManyLoginAttempts extends DomainError {
+  constructor(minutes) {
+    super(`Demasiados intentos. Intenta de nuevo en ${minutes} minutos.`, 429, 'TOO_MANY_ATTEMPTS');
   }
 }

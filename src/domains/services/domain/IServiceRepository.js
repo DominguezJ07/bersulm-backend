@@ -10,42 +10,42 @@ export class IServiceRepository {
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<import('./Service.entity').Service | null>}
    */
-  async findById(id) {
+  async findById(_id) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} category
+   * @param {string} _category
    * @returns {Promise<import('./Service.entity').Service[]>}
    */
-  async findByCategory(category) {
+  async findByCategory(_category) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {import('./Service.entity').Service} service
+   * @param {import('./Service.entity').Service} _service
    * @returns {Promise<import('./Service.entity').Service>}
    */
-  async save(service) {
+  async save(_service) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {import('./Service.entity').Service} service
+   * @param {import('./Service.entity').Service} _service
    * @returns {Promise<import('./Service.entity').Service>}
    */
-  async update(service) {
+  async update(_service) {
     throw new Error('Method not implemented');
   }
 
   /**
-   * @param {string} id
+   * @param {string} _id
    * @returns {Promise<void>}
    */
-  async delete(id) {
+  async delete(_id) {
     throw new Error('Method not implemented');
   }
 

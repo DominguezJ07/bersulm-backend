@@ -8,6 +8,7 @@ import {
   notifyAppointmentCompleted,
   notifyAppointmentCancelledByAdmin,
   notifyRaffleUpdate,
+  notifyRaffleWinner,
   notifyAppearanceUpdated
 } from '../../src/shared/infrastructure/socket/SocketManager.js';
 import JwtService from '../../src/shared/infrastructure/jwt/JwtService.js';
@@ -248,7 +249,7 @@ describe('SocketManager', () => {
     });
 
     it('notifyAppointmentCancelledByAdmin: emits to admins and user, never to global', () => {
-      notifyAppointmentCancelledByAdmin(appointment);
+      notifyAppointmentCancelledByAdmin({ ...appointment, cancelReason: 'Barbería cerrada' });
 
       expect(emitAdmins).toHaveBeenCalledWith(
         'appointment:cancelled-by-admin',
@@ -259,7 +260,8 @@ describe('SocketManager', () => {
       expect(emitUser).toHaveBeenCalledWith(
         'appointment:cancelled-by-admin',
         expect.objectContaining({
-          status: 'cancelled'
+          status: 'cancelled',
+          cancelReason: 'Barbería cerrada'
         })
       );
       expect(emitGlobal).not.toHaveBeenCalled();
@@ -272,6 +274,25 @@ describe('SocketManager', () => {
 
       notifyAppearanceUpdated({ key: 'theme' });
       expect(emitGlobal).toHaveBeenCalledWith('appearance:updated', { key: 'theme' });
+    });
+
+    it.each([
+      ['BS012', 'Ana T. · BS012'],
+      [null, 'Ana T.']
+    ])('publica el nombre enmascarado del ganador y el código %s', (memberCode, winnerDisplayName) => {
+      notifyRaffleWinner({
+        _id: 'raf-1',
+        prize: { name: 'Corte' },
+        winner: { name: 'Ana Torres', memberCode, userId: 'client-456' }
+      });
+
+      expect(emitGlobal).toHaveBeenCalledWith('raffle:winner', {
+        raffleId: 'raf-1',
+        prizeName: 'Corte',
+        winnerDisplayName,
+        memberCode
+      });
+      expect(emitUser).toHaveBeenCalledWith('raffle:you-won', { raffleId: 'raf-1', prizeName: 'Corte' });
     });
   });
 });

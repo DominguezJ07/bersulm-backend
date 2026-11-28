@@ -115,6 +115,10 @@ router.post('/admin/seasons/:season/close', authMiddleware, adminMiddleware, val
   controller.closeSeason(req, res)
 );
 
+router.post('/admin/seasons/:season/reopen', authMiddleware, adminMiddleware, validateSeasonParam, (req, res) =>
+  controller.reopenSeason(req, res)
+);
+
 router.post('/admin/seasons/:season/recalculate', authMiddleware, adminMiddleware, validateSeasonParam, (req, res) =>
   controller.recalculateSeason(req, res)
 );

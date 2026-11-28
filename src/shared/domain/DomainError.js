@@ -1,8 +1,9 @@
 export class DomainError extends Error {
-  constructor(message, statusCode = 400) {
+  constructor(message, statusCode = 400, code) {
     super(message);
     this.name = this.constructor.name;
     this.statusCode = statusCode;
+    if (code !== undefined) this.code = code;
   }
 }
 

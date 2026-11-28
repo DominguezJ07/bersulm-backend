@@ -1,4 +1,5 @@
-import { AppointmentNotFound, CannotCancelPastAppointment } from '../domain/AppointmentErrors.js';
+import { AppointmentNotFound, CannotCancelPastAppointment, CancelTooLate } from '../domain/AppointmentErrors.js';
+import { CANCEL_MIN_MINUTES } from '../domain/BookingRules.js';
 import { ConflictError } from '../../../shared/domain/DomainError.js';
 import { nowInTimezone } from '../../../shared/domain/timezone.js';
 import env from '../../../config/env.js';
@@ -22,18 +23,19 @@ export class CancelAppointmentUseCase {
       throw new AppointmentNotFound();
     }
 
-    if (appointment.status === 'cancelled' || appointment.status === 'completed') {
+    if (!['pending', 'confirmed'].includes(appointment.status)) {
       throw new CannotCancelPastAppointment();
     }
 
-    // Compare string against string in APP_TIMEZONE, NO new Date(...)
     const tz = env.APP_TIMEZONE || 'America/Bogota';
-    const { date: nowDate, time: nowTime } = nowInTimezone(tz);
-    const currentDateTime = `${nowDate}T${nowTime}`;
+    // Las horas almacenadas tienen precisión de minutos.
+    const cutoff = new Date(Math.ceil(Date.now() / 60_000 + CANCEL_MIN_MINUTES) * 60_000);
+    const { date: cutoffDate, time: cutoffTime } = nowInTimezone(tz, cutoff);
+    const cutoffDateTime = `${cutoffDate}T${cutoffTime}`;
     const appointmentDateTime = `${appointment.date}T${appointment.time}`;
 
-    if (appointmentDateTime < currentDateTime) {
-      throw new CannotCancelPastAppointment();
+    if (appointmentDateTime < cutoffDateTime) {
+      throw new CancelTooLate();
     }
 
     const updated = await this.appointmentRepository.updateStatusIfCurrent(id, appointment.status, 'cancelled', {
