@@ -3,7 +3,7 @@ import { SlotNotAvailable, ActiveAppointmentsLimitReached } from '../domain/Appo
 import { MAX_ACTIVE_APPOINTMENTS } from '../domain/BookingRules.js';
 import { ValidationError } from '../../../shared/domain/DomainError.js';
 import { ServiceNotFound } from '../../services/domain/ServiceErrors.js';
-import { generateSlots } from '../../../shared/domain/SlotsHelper.js';
+import { generateSlots, getOccupiedSlots, slotsForDuration } from '../../../shared/domain/SlotsHelper.js';
 import { nowInTimezone } from '../../../shared/domain/timezone.js';
 import env from '../../../config/env.js';
 
@@ -69,7 +69,8 @@ export class CreateAppointmentUseCase {
       throw new ValidationError('No puedes reservar con más de 60 días de anticipación');
     }
 
-    const booking = { userId, serviceId, date, time, notes, applyBirthdayDiscount };
+    const durationMin = Number.isFinite(service.durationMin) && service.durationMin > 0 ? service.durationMin : 30;
+    const booking = { userId, serviceId, date, time, durationMin, notes, applyBirthdayDiscount };
     if (role === 'admin') return this._book(booking);
 
     // Serializa los intentos del mismo cliente que llegan a esta instancia.
@@ -89,13 +90,15 @@ export class CreateAppointmentUseCase {
     }
   }
 
-  async _book({ userId, serviceId, date, time, notes, applyBirthdayDiscount }) {
+  async _book({ userId, serviceId, date, time, durationMin, notes, applyBirthdayDiscount }) {
+    const occupiedSlots = slotsForDuration(time, durationMin);
     const existing = await this.appointmentRepository.findByDate(date);
-    const isBooked = existing.some((a) => a.time === time && a.status !== 'cancelled');
-    if (isBooked) throw new SlotNotAvailable();
+    const bookedSlots = new Set(
+      existing.filter((appointment) => appointment.status !== 'cancelled').flatMap(getOccupiedSlots)
+    );
 
     const blocked = await this.appointmentRepository.findBlockedSlots(date);
-    if (blocked.includes(time)) throw new SlotNotAvailable();
+    if (occupiedSlots.some((slot) => bookedSlots.has(slot) || blocked.includes(slot))) throw new SlotNotAvailable();
 
     // 5. Calculate price on the server; never trust client-sent price/discount
     const { originalPrice, discountPercent, finalPrice, reason, birthdayDiscountYear } =
@@ -107,6 +110,8 @@ export class CreateAppointmentUseCase {
       serviceId,
       date,
       time,
+      durationMin,
+      occupiedSlots,
       notes,
       totalPrice: finalPrice,
       originalPrice,

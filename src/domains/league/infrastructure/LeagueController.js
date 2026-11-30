@@ -2,12 +2,22 @@ import { useCases } from '../../../shared/infrastructure/container.js';
 import { ApiResponse } from '../../../shared/domain/ApiResponse.js';
 import { sendError } from '../../../shared/infrastructure/http/sendError.js';
 
+function productResponse({ image, imageUrl, hasImage, ...product }) {
+  const version = new Date(product.updatedAt ?? product.createdAt ?? 0).getTime();
+  return {
+    ...product,
+    imageUrl:
+      (hasImage ?? Boolean(imageUrl || image?.url)) ? `/api/v1/league/products/${product._id}/image?v=${version}` : null
+  };
+}
+
 export class LeagueController {
   constructor({
     getCurrentLeagueUseCase = null,
     getMyEntriesUseCase = null,
     addManualPointsUseCase = null,
     listLeagueProductsUseCase = null,
+    getLeagueProductImageUseCase = null,
     createLeagueProductUseCase = null,
     updateLeagueProductUseCase = null,
     deleteLeagueProductUseCase = null,
@@ -25,6 +35,7 @@ export class LeagueController {
     this._getMyEntriesUseCase = getMyEntriesUseCase;
     this._addManualPointsUseCase = addManualPointsUseCase;
     this._listLeagueProductsUseCase = listLeagueProductsUseCase;
+    this._getLeagueProductImageUseCase = getLeagueProductImageUseCase;
     this._createLeagueProductUseCase = createLeagueProductUseCase;
     this._updateLeagueProductUseCase = updateLeagueProductUseCase;
     this._deleteLeagueProductUseCase = deleteLeagueProductUseCase;
@@ -53,6 +64,10 @@ export class LeagueController {
 
   get listLeagueProductsUseCase() {
     return this._listLeagueProductsUseCase || useCases.league.listProducts();
+  }
+
+  get getLeagueProductImageUseCase() {
+    return this._getLeagueProductImageUseCase || useCases.league.getProductImage();
   }
 
   get createLeagueProductUseCase() {
@@ -136,8 +151,20 @@ export class LeagueController {
   async listProducts(req, res) {
     try {
       const products = await this.listLeagueProductsUseCase.execute({ activeOnly: true });
-      const { statusCode, body } = ApiResponse.success(products);
+      const { statusCode, body } = ApiResponse.success(products.map(productResponse), 200);
       res.status(statusCode).json(body);
+    } catch (error) {
+      return sendError(res, req, error);
+    }
+  }
+
+  async getProductImage(req, res) {
+    try {
+      const image = await this.getLeagueProductImageUseCase.execute(req.params.id);
+      res.set('Cache-Control', 'public, max-age=86400');
+      if (image.location) return res.redirect(302, image.location);
+
+      return res.set({ 'Content-Type': image.contentType, ETag: image.etag }).send(image.buffer);
     } catch (error) {
       return sendError(res, req, error);
     }
@@ -226,7 +253,7 @@ export class LeagueController {
   async getAdminProducts(req, res) {
     try {
       const products = await this.listLeagueProductsUseCase.execute({ activeOnly: false });
-      const { statusCode, body } = ApiResponse.success(products);
+      const { statusCode, body } = ApiResponse.success(products.map(productResponse), 200);
       res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);
@@ -249,7 +276,7 @@ export class LeagueController {
         isActive,
         order
       });
-      const { statusCode, body } = ApiResponse.created(product);
+      const { statusCode, body } = ApiResponse.created(productResponse(product));
       res.status(statusCode).json(body);
     } catch (error) {
       if (req.log?.error) {
@@ -280,7 +307,11 @@ export class LeagueController {
         isActive,
         order
       });
-      const { statusCode, body } = ApiResponse.success(product, 200, 'Producto actualizado correctamente');
+      const { statusCode, body } = ApiResponse.success(
+        productResponse(product),
+        200,
+        'Producto actualizado correctamente'
+      );
       res.status(statusCode).json(body);
     } catch (error) {
       if (req.log?.error) {
@@ -296,8 +327,8 @@ export class LeagueController {
     try {
       const { id } = req.params;
       const { isActive } = req.body;
-      const product = await this.updateLeagueProductUseCase.execute({ id, isActive });
-      const { statusCode, body } = ApiResponse.success(product);
+      const product = await this.updateLeagueProductUseCase.setActive(id, isActive);
+      const { statusCode, body } = ApiResponse.success(productResponse(product), 200);
       res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);

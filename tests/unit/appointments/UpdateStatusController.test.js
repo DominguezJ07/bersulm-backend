@@ -193,4 +193,29 @@ describe('AppointmentController - updateStatus', () => {
     expect(mockRes.body.success).toBe(true);
     expect(mockRes.body.message).toBe('Cita completada · +1 visita');
   });
+
+  it('informa la Liga cerrada al completar la cita', async () => {
+    mockReq.body.status = 'completed';
+    const updated = {
+      _id: mockReq.params.id,
+      date: '2026-11-20',
+      time: '10:00',
+      leaguePointsAwarded: 0,
+      leagueSeasonClosed: true
+    };
+    mockUseCase.execute.mockResolvedValue(updated);
+    jest.spyOn(AppointmentModel, 'findById').mockReturnValue({
+      populate: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue({
+        _id: updated._id,
+        date: updated.date,
+        time: updated.time
+      })
+    });
+
+    await controller.updateStatus(mockReq, mockRes);
+
+    expect(mockRes.statusCode).toBe(200);
+    expect(mockRes.body.message).toBe('Cita completada · Liga cerrada: no se sumaron puntos');
+  });
 });

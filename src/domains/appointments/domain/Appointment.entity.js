@@ -6,6 +6,8 @@
  * @property {{ _id: string, name: string, category?: string, durationMin?: number } | null} [service]
  * @property {string} date - Format YYYY-MM-DD
  * @property {string} time - Format HH:mm
+ * @property {number} [durationMin]
+ * @property {string[]} [occupiedSlots]
  * @property {'pending' | 'confirmed' | 'cancelled' | 'completed'} [status]
  * @property {string} [notes]
  * @property {number} totalPrice
@@ -31,6 +33,8 @@ export class Appointment {
     this.service = props.service || null;
     this.date = props.date;
     this.time = props.time;
+    this.durationMin = props.durationMin;
+    this.occupiedSlots = props.occupiedSlots;
     this.status = props.status || 'pending';
     this.notes = props.notes || '';
     this.totalPrice = props.totalPrice;

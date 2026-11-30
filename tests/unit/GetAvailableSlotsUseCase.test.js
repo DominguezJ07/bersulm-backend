@@ -37,6 +37,20 @@ describe('GetAvailableSlotsUseCase', () => {
     expect(slots).toContain('09:00');
   });
 
+  it.each([{ occupiedSlots: ['13:00', '13:30'] }, { durationMin: 60 }, { service: { durationMin: 60 } }])(
+    'excluye las dos franjas de una cita de 60 minutos a las 13:00 (%j)',
+    async (fields) => {
+      mockRepository.findByDate.mockResolvedValue([{ time: '13:00', status: 'confirmed', ...fields }]);
+      mockRepository.findBlockedSlots.mockResolvedValue([]);
+
+      const slots = await useCase.execute('2026-06-15');
+
+      expect(slots).not.toContain('13:00');
+      expect(slots).not.toContain('13:30');
+      expect(slots).toContain('14:00');
+    }
+  );
+
   it('should exclude cancelled slots from booking', async () => {
     mockRepository.findByDate.mockResolvedValue([{ time: '11:00', status: 'cancelled' }]);
     mockRepository.findBlockedSlots.mockResolvedValue([]);

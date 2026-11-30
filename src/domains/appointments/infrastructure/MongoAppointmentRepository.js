@@ -29,7 +29,7 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
   }
 
   async findByDate(date) {
-    const docs = await AppointmentModel.find({ date }).lean();
+    const docs = await AppointmentModel.find({ date }).populate('serviceId', 'durationMin').lean();
     return docs.map((doc) => this._mapToEntity(doc));
   }
 
@@ -52,6 +52,8 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
       serviceId: appointment.serviceId,
       date: appointment.date,
       time: appointment.time,
+      durationMin: appointment.durationMin,
+      occupiedSlots: appointment.occupiedSlots,
       status: appointment.status,
       notes: appointment.notes,
       totalPrice: appointment.totalPrice,
@@ -190,7 +192,7 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
 
   _mapToEntity(doc) {
     const svc = doc.serviceId;
-    const isPopulated = svc && typeof svc === 'object' && 'name' in svc;
+    const isPopulated = svc && typeof svc === 'object' && ('name' in svc || 'durationMin' in svc);
 
     return new Appointment({
       _id: doc._id.toString(),
@@ -201,6 +203,8 @@ export class MongoAppointmentRepository extends IAppointmentRepository {
         : null,
       date: doc.date,
       time: doc.time,
+      durationMin: doc.durationMin,
+      occupiedSlots: doc.occupiedSlots,
       status: doc.status,
       notes: doc.notes,
       totalPrice: doc.totalPrice,

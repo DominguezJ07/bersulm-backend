@@ -265,6 +265,7 @@ export class AppointmentController {
         const loyaltyVisitAdded = Boolean(updated.loyaltyVisitAdded ?? populated?.loyaltyVisitAdded);
         message =
           'Cita completada' + (loyaltyVisitAdded ? ' · +1 visita' : '') + (pts > 0 ? ` · +${pts} pts Liga` : '');
+        if (updated.leagueSeasonClosed) message += ' · Liga cerrada: no se sumaron puntos';
       }
 
       const responseData = populated || updated;
@@ -287,7 +288,7 @@ export class AppointmentController {
   async cancelAsAdmin(req, res) {
     try {
       const { id } = req.params;
-      const { reason } = req.body;
+      const { cancelReason, reason } = req.body ?? {};
 
       const appointment = await AppointmentModel.findById(id).lean();
       if (!appointment) {
@@ -310,7 +311,7 @@ export class AppointmentController {
           $set: {
             status: 'cancelled',
             cancelledAt: new Date(),
-            cancelReason: reason || 'Cancelada por administrador'
+            cancelReason: cancelReason || reason || 'Cancelada por administrador'
           }
         },
         { new: true }
@@ -332,11 +333,12 @@ export class AppointmentController {
         body: `Tu cita del ${updated.date} a las ${updated.time} fue cancelada: ${updated.cancelReason}`,
         data: {
           type: 'appointment_cancelled_by_admin',
-          appointmentId: updated._id.toString()
+          appointmentId: updated._id.toString(),
+          cancelReason: updated.cancelReason
         }
       });
 
-      const { statusCode, body } = ApiResponse.success(updated);
+      const { statusCode, body } = ApiResponse.success(updated, 200);
       res.status(statusCode).json(body);
     } catch (error) {
       return sendError(res, req, error);

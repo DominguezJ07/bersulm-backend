@@ -20,3 +20,29 @@ export function generateSlots() {
   }
   return slots;
 }
+
+/**
+ * @param {string} time
+ * @param {number} [durationMin]
+ * @returns {string[]}
+ */
+export function slotsForDuration(time, durationMin) {
+  const [hour, minute] = time.split(':').map(Number);
+  const startsAt = hour * 60 + minute;
+  const endsAt = startsAt + (Number.isFinite(durationMin) && durationMin > 0 ? durationMin : 30);
+  return generateSlots().filter((slot) => {
+    const [slotHour, slotMinute] = slot.split(':').map(Number);
+    const slotStart = slotHour * 60 + slotMinute;
+    return slotStart < endsAt && slotStart + 30 > startsAt;
+  });
+}
+
+/**
+ * @param {{ time: string, occupiedSlots?: string[], durationMin?: number, service?: { durationMin?: number }|null }} appointment
+ * @returns {string[]}
+ */
+export function getOccupiedSlots(appointment) {
+  return appointment.occupiedSlots?.length
+    ? appointment.occupiedSlots
+    : slotsForDuration(appointment.time, appointment.durationMin ?? appointment.service?.durationMin);
+}

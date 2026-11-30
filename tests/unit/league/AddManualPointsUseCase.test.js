@@ -50,6 +50,17 @@ describe('AddManualPointsUseCase', () => {
     expect(mockSocketNotifier).toHaveBeenCalled();
   });
 
+  it('rechaza el ajuste manual con la temporada cerrada', async () => {
+    useCase.leagueSeasonRepository = { findBySeason: jest.fn().mockResolvedValue({ status: 'closed' }) };
+
+    await expect(useCase.execute({ userId: 'u1', points: 50, reason: 'Ajuste manual' })).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'La temporada está cerrada'
+    });
+    expect(mockEntryRepo.create).not.toHaveBeenCalled();
+    expect(mockStandingRepo.increment).not.toHaveBeenCalled();
+  });
+
   it('resta que deja negativo → 400 "El cliente solo tiene X puntos este mes"', async () => {
     mockStandingRepo.getPoints.mockResolvedValue(30);
 

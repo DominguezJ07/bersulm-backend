@@ -139,39 +139,43 @@ describe('AppointmentLeaguePointsIntegration', () => {
     expect(mockAddVisitUseCase.execute).toHaveBeenCalledTimes(1);
   });
 
-  it('servicio con 0 pts → no se otorgan puntos (leaguePointsAwarded: 0)', async () => {
-    mockAppointmentRepo.findById.mockResolvedValueOnce({
-      _id: appointmentId,
-      userId,
-      serviceId,
-      status: 'confirmed'
-    });
-    mockAppointmentRepo.updateStatusIfCurrent.mockResolvedValueOnce({
-      _id: appointmentId,
-      userId,
-      serviceId,
-      status: 'completed'
-    });
-    mockServiceRepo.findById.mockResolvedValueOnce({
-      _id: serviceId,
-      name: 'Perfilado Rápido',
-      leaguePoints: 0
-    });
-    mockAwardLeaguePointsUseCase.execute.mockResolvedValueOnce({ awarded: 0 });
+  it.each([false, true])(
+    'propaga el resultado de completar sin puntos (temporada cerrada: %s)',
+    async (seasonClosed) => {
+      mockAppointmentRepo.findById.mockResolvedValueOnce({
+        _id: appointmentId,
+        userId,
+        serviceId,
+        status: 'confirmed'
+      });
+      mockAppointmentRepo.updateStatusIfCurrent.mockResolvedValueOnce({
+        _id: appointmentId,
+        userId,
+        serviceId,
+        status: 'completed'
+      });
+      mockServiceRepo.findById.mockResolvedValueOnce({
+        _id: serviceId,
+        name: 'Perfilado Rápido',
+        leaguePoints: 0
+      });
+      mockAwardLeaguePointsUseCase.execute.mockResolvedValueOnce({ awarded: 0, seasonClosed });
 
-    const result = await useCase.execute({
-      appointmentId,
-      newStatus: 'completed',
-      adminUser
-    });
+      const result = await useCase.execute({
+        appointmentId,
+        newStatus: 'completed',
+        adminUser
+      });
 
-    expect(result.status).toBe('completed');
-    expect(result.leaguePointsAwarded).toBe(0);
-    expect(mockAwardLeaguePointsUseCase.execute).toHaveBeenCalledWith({
-      appointment: expect.objectContaining({ _id: appointmentId }),
-      serviceLeaguePoints: 0
-    });
-  });
+      expect(result.status).toBe('completed');
+      expect(result.leaguePointsAwarded).toBe(0);
+      expect(result.leagueSeasonClosed).toBe(seasonClosed ? true : undefined);
+      expect(mockAwardLeaguePointsUseCase.execute).toHaveBeenCalledWith({
+        appointment: expect.objectContaining({ _id: appointmentId }),
+        serviceLeaguePoints: 0
+      });
+    }
+  );
 
   it('AppointmentController.updateStatus genera mensaje correcto según leaguePointsAwarded', () => {
     const pts15 = 15;

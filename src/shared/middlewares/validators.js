@@ -112,6 +112,11 @@ export const validateCancelAppointment = [
 ];
 
 export const validateCancelAdminAppointment = [
+  body('cancelReason')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('El motivo debe tener máximo 500 caracteres'),
   body('reason').optional().trim().isLength({ max: 500 }).withMessage('reason debe tener máximo 500 caracteres'),
   handleValidationErrors
 ];

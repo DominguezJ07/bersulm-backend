@@ -1,4 +1,6 @@
 import { MongoUserRepository } from '../../domains/auth/infrastructure/MongoUserRepository.js';
+import { SendTestPushUseCase } from '../../domains/notifications/application/SendTestPushUseCase.js';
+import FirebaseService from './firebase/FirebaseService.js';
 import { MongoLoginAttemptRepository } from '../../domains/auth/infrastructure/MongoLoginAttemptRepository.js';
 import { MongoMemberCodeGenerator } from '../../domains/auth/infrastructure/MongoMemberCodeGenerator.js';
 import { MongoAppointmentRepository } from '../../domains/appointments/infrastructure/MongoAppointmentRepository.js';
@@ -96,6 +98,7 @@ import { AddManualPointsUseCase } from '../../domains/league/application/AddManu
 import { GetCurrentLeagueUseCase } from '../../domains/league/application/GetCurrentLeagueUseCase.js';
 import { GetMyEntriesUseCase } from '../../domains/league/application/GetMyEntriesUseCase.js';
 import { ListLeagueProductsUseCase } from '../../domains/league/application/ListLeagueProductsUseCase.js';
+import { GetLeagueProductImageUseCase } from '../../domains/league/application/GetLeagueProductImageUseCase.js';
 import { CreateLeagueProductUseCase } from '../../domains/league/application/CreateLeagueProductUseCase.js';
 import { UpdateLeagueProductUseCase } from '../../domains/league/application/UpdateLeagueProductUseCase.js';
 import { DeleteLeagueProductUseCase } from '../../domains/league/application/DeleteLeagueProductUseCase.js';
@@ -161,6 +164,9 @@ const pricingService = singleton(
 );
 
 export const useCases = {
+  notifications: {
+    sendTestPush: () => singleton('sendTestPushUC', () => new SendTestPushUseCase(repos.user(), FirebaseService))
+  },
   auth: {
     register: () =>
       singleton('registerUC', () => new RegisterUseCase(repos.user(), BcryptService, repos.memberCodeGenerator())),
@@ -334,7 +340,8 @@ export const useCases = {
             repos.leagueEntry(),
             repos.leagueStanding(),
             repos.user(),
-            notifyLeagueUpdate
+            notifyLeagueUpdate,
+            repos.leagueSeason()
           )
       ),
     addManualPoints: () =>
@@ -354,6 +361,8 @@ export const useCases = {
       singleton('getCurrentLeagueUC', () => new GetCurrentLeagueUseCase(repos.leagueStanding(), repos.leagueSeason())),
     getMyEntries: () => singleton('getMyEntriesUC', () => new GetMyEntriesUseCase(repos.leagueEntry())),
     listProducts: () => singleton('listLeagueProductsUC', () => new ListLeagueProductsUseCase(repos.leagueProduct())),
+    getProductImage: () =>
+      singleton('getLeagueProductImageUC', () => new GetLeagueProductImageUseCase(repos.leagueProduct())),
     createProduct: () =>
       singleton(
         'createLeagueProductUC',

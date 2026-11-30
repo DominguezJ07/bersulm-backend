@@ -94,6 +94,27 @@ describe('CreateAppointmentUseCase', () => {
     });
   });
 
+  it('guarda dos franjas para un servicio de una hora y rechaza una reserva que se solapa', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-27T15:00:00Z') });
+    try {
+      const booking = { userId: 'user1', serviceId: 'service1', date: '2026-11-28', time: '13:00' };
+      mockServiceRepo.findById.mockResolvedValue({ isActive: true, durationMin: 60 });
+      const first = await useCase.execute(booking);
+
+      expect(mockAppointmentRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ durationMin: 60, occupiedSlots: ['13:00', '13:30'] })
+      );
+      mockAppointmentRepo.findByDate.mockResolvedValue([first]);
+
+      await expect(useCase.execute({ ...booking, userId: 'user2', time: '13:30' })).rejects.toMatchObject({
+        statusCode: 409
+      });
+      expect(mockAppointmentRepo.save).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('rejects invalid slot time "03:00" with ValidationError 400', async () => {
     await expect(
       useCase.execute({

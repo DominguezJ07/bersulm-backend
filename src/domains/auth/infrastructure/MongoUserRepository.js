@@ -87,6 +87,15 @@ export class MongoUserRepository extends IUserRepository {
     return doc ? this._mapToEntity(doc) : null;
   }
 
+  async findFcmTokensByUserId(userId) {
+    const doc = await UserModel.findById(userId).select('fcmTokens -_id').lean();
+    return doc?.fcmTokens ?? [];
+  }
+
+  async removeFcmTokens(userId, tokens) {
+    await UserModel.updateOne({ _id: userId }, { $pull: { fcmTokens: { $in: tokens } } });
+  }
+
   async findAllWithFcmTokens() {
     const docs = await UserModel.find({
       fcmTokens: { $exists: true, $not: { $size: 0 } }

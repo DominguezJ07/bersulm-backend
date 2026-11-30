@@ -1,4 +1,7 @@
+import pino from 'pino';
 import { seasonFromDate } from '../domain/LeagueRules.js';
+
+const logger = pino({ name: 'league' });
 
 export class AwardAppointmentPointsUseCase {
   /**
@@ -6,25 +9,40 @@ export class AwardAppointmentPointsUseCase {
    * @param {import('../domain/ILeagueStandingRepository').ILeagueStandingRepository} leagueStandingRepository
    * @param {import('../../auth/domain/IUserRepository').IUserRepository} [userRepository]
    * @param {Function} [socketNotifier]
+   * @param {import('../domain/ILeagueSeasonRepository.js').ILeagueSeasonRepository} [leagueSeasonRepository]
    */
-  constructor(leagueEntryRepository, leagueStandingRepository, userRepository = null, socketNotifier = null) {
+  constructor(
+    leagueEntryRepository,
+    leagueStandingRepository,
+    userRepository = null,
+    socketNotifier = null,
+    leagueSeasonRepository = null
+  ) {
     this.leagueEntryRepository = leagueEntryRepository;
     this.leagueStandingRepository = leagueStandingRepository;
     this.userRepository = userRepository;
     this.socketNotifier = socketNotifier;
+    this.leagueSeasonRepository = leagueSeasonRepository;
   }
 
   /**
    * @param {Object} params
    * @param {Object} params.appointment
    * @param {number} params.serviceLeaguePoints
-   * @returns {Promise<{ awarded: number }>}
+   * @returns {Promise<{ awarded: number, seasonClosed?: boolean }>}
    */
   async execute({ appointment, serviceLeaguePoints }) {
-    const points = Number(serviceLeaguePoints || 0);
-    if (!points || points <= 0 || !appointment) {
-      return { awarded: 0 };
+    if (!appointment) return { awarded: 0 };
+
+    const season = seasonFromDate(appointment.date);
+    const appointmentId = appointment._id?.toString() || appointment.id || appointment._id;
+    if ((await this.leagueSeasonRepository?.findBySeason(season))?.status === 'closed') {
+      logger.warn({ season, appointmentId }, 'Liga cerrada: no se sumaron puntos');
+      return { awarded: 0, seasonClosed: true };
     }
+
+    const points = Number(serviceLeaguePoints || 0);
+    if (!points || points <= 0) return { awarded: 0 };
 
     const userId = appointment.userId?._id?.toString() || appointment.userId?.toString() || appointment.userId;
     if (!userId) {
@@ -38,10 +56,6 @@ export class AwardAppointmentPointsUseCase {
         return { awarded: 0 };
       }
     }
-
-    // R2: Temporada de appointment.date
-    const season = seasonFromDate(appointment.date);
-    const appointmentId = appointment._id?.toString() || appointment.id || appointment._id;
 
     const entry = {
       userId,

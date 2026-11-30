@@ -12,6 +12,17 @@ export class UpdateLeagueProductUseCase {
   }
 
   /**
+   * @param {string} id
+   * @param {boolean} isActive
+   * @returns {Promise<Object>}
+   */
+  async setActive(id, isActive) {
+    const product = await this.leagueProductRepository.update(id, { isActive });
+    if (!product) throw new NotFoundError('Producto no encontrado');
+    return product;
+  }
+
+  /**
    * @param {Object} params
    * @param {string} params.id
    * @param {string} [params.name]
@@ -110,6 +121,8 @@ export class UpdateLeagueProductUseCase {
       updateData.imagePublicId = uploaded.publicId || null;
     }
 
-    return this.leagueProductRepository.update(id, updateData);
+    const updated = await this.leagueProductRepository.update(id, updateData);
+    if (!updated) throw new NotFoundError('Producto no encontrado');
+    return updated;
   }
 }

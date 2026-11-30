@@ -1,4 +1,4 @@
-import { generateSlots } from '../../../shared/domain/SlotsHelper.js';
+import { generateSlots, getOccupiedSlots } from '../../../shared/domain/SlotsHelper.js';
 import { nowInTimezone } from '../../../shared/domain/timezone.js';
 import { ValidationError } from '../../../shared/domain/DomainError.js';
 import env from '../../../config/env.js';
@@ -32,10 +32,10 @@ export class GetAvailableSlotsUseCase {
     const allSlots = generateSlots();
 
     const appointments = await this.appointmentRepository.findByDate(date);
-    const bookedSlots = appointments.filter((a) => a.status !== 'cancelled').map((a) => a.time);
+    const bookedSlots = new Set(appointments.filter((a) => a.status !== 'cancelled').flatMap(getOccupiedSlots));
     const blockedSlots = await this.appointmentRepository.findBlockedSlots(date);
 
-    let available = allSlots.filter((slot) => !bookedSlots.includes(slot) && !blockedSlots.includes(slot));
+    let available = allSlots.filter((slot) => !bookedSlots.has(slot) && !blockedSlots.includes(slot));
 
     if (date === todayDate) {
       const [nowH, nowM] = nowTime.split(':').map(Number);

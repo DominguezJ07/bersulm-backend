@@ -19,6 +19,14 @@ export class ILeagueProductRepository {
   }
 
   /**
+   * @param {string} _id
+   * @returns {Promise<{ imageUrl?: string|null, image?: { url?: string|null } }|null>}
+   */
+  async findImageById(_id) {
+    throw new Error('Método no implementado');
+  }
+
+  /**
    * @param {Object} [_options]
    * @param {boolean} [_options.activeOnly]
    * @returns {Promise<Object[]>}

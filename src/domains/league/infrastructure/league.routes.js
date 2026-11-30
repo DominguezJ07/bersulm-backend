@@ -53,6 +53,7 @@ const controller = new LeagueController();
 // --- RUTAS PÚBLICAS ---
 router.get('/current', optionalAuthMiddleware, (req, res) => controller.getCurrent(req, res));
 router.get('/products', (req, res) => controller.listProducts(req, res));
+router.get('/products/:id/image', validateMongoIdParam, (req, res) => controller.getProductImage(req, res));
 router.get('/seasons/last', (req, res) => controller.getLastClosedSeason(req, res));
 
 // --- RUTA CLIENTE AUTENTICADO ---

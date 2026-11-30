@@ -53,6 +53,23 @@ export class IUserRepository {
   }
 
   /**
+   * @param {string} _userId
+   * @returns {Promise<string[]>}
+   */
+  async findFcmTokensByUserId(_userId) {
+    throw new Error('Método no implementado');
+  }
+
+  /**
+   * @param {string} _userId
+   * @param {string[]} _tokens
+   * @returns {Promise<void>}
+   */
+  async removeFcmTokens(_userId, _tokens) {
+    throw new Error('Método no implementado');
+  }
+
+  /**
    * @returns {Promise<Array<{ fcmTokens: string[] }>>}
    */
   async findAllWithFcmTokens() {

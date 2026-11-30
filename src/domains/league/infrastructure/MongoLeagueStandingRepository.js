@@ -55,6 +55,7 @@ export class MongoLeagueStandingRepository extends ILeagueStandingRepository {
           from: 'users',
           localField: 'userId',
           foreignField: '_id',
+          pipeline: [{ $project: { name: 1, memberCode: 1, role: 1, isActive: 1 } }],
           as: 'user'
         }
       },
@@ -104,6 +105,7 @@ export class MongoLeagueStandingRepository extends ILeagueStandingRepository {
           from: 'users',
           localField: 'userId',
           foreignField: '_id',
+          pipeline: [{ $project: { role: 1, isActive: 1 } }],
           as: 'user'
         }
       },

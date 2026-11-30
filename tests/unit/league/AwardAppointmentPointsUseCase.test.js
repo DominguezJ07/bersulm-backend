@@ -7,6 +7,7 @@ describe('AwardAppointmentPointsUseCase', () => {
   let mockStandingRepo;
   let mockUserRepo;
   let mockSocketNotifier;
+  let mockSeasonRepo;
 
   beforeEach(() => {
     mockEntryRepo = {
@@ -19,8 +20,15 @@ describe('AwardAppointmentPointsUseCase', () => {
       findById: jest.fn().mockResolvedValue({ _id: 'u1', role: 'client', isActive: true })
     };
     mockSocketNotifier = jest.fn();
+    mockSeasonRepo = { findBySeason: jest.fn().mockResolvedValue(null) };
 
-    useCase = new AwardAppointmentPointsUseCase(mockEntryRepo, mockStandingRepo, mockUserRepo, mockSocketNotifier);
+    useCase = new AwardAppointmentPointsUseCase(
+      mockEntryRepo,
+      mockStandingRepo,
+      mockUserRepo,
+      mockSocketNotifier,
+      mockSeasonRepo
+    );
   });
 
   const baseAppointment = () => ({
@@ -31,6 +39,26 @@ describe('AwardAppointmentPointsUseCase', () => {
     date: '2026-11-10',
     time: '14:00',
     status: 'completed'
+  });
+
+  it('omite los puntos con la temporada cerrada y los suma para otra cita al reabrir', async () => {
+    const appointment = baseAppointment();
+    mockSeasonRepo.findBySeason.mockResolvedValue({ status: 'closed' });
+    await expect(useCase.execute({ appointment, serviceLeaguePoints: 15 })).resolves.toEqual({
+      awarded: 0,
+      seasonClosed: true
+    });
+    expect(mockEntryRepo.create).not.toHaveBeenCalled();
+    expect(mockStandingRepo.increment).not.toHaveBeenCalled();
+
+    mockSeasonRepo.findBySeason.mockResolvedValue({ status: 'open' });
+    mockEntryRepo.create.mockResolvedValue({ _id: 'entry_after_reopen' });
+    mockStandingRepo.increment.mockResolvedValue({ points: 15 });
+    await expect(
+      useCase.execute({ appointment: { ...appointment, _id: 'appt_after_reopen' }, serviceLeaguePoints: 15 })
+    ).resolves.toEqual({ awarded: 15 });
+    expect(mockSeasonRepo.findBySeason).toHaveBeenLastCalledWith('2026-11');
+    expect(mockStandingRepo.increment).toHaveBeenCalledTimes(1);
   });
 
   it('completar cita con servicio de 15 pts → +15 y entry creado', async () => {

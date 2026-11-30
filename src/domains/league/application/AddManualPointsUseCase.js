@@ -1,6 +1,9 @@
+import pino from 'pino';
 import { currentSeason, validatePoints } from '../domain/LeagueRules.js';
 import { LeagueValidationError, LeagueUserNotEligible, InsufficientLeaguePoints } from '../domain/LeagueErrors.js';
 import { NotFoundError, ConflictError } from '../../../shared/domain/DomainError.js';
+
+const logger = pino({ name: 'league' });
 
 export class AddManualPointsUseCase {
   /**
@@ -44,6 +47,7 @@ export class AddManualPointsUseCase {
     if (this.leagueSeasonRepository) {
       const seasonDoc = await this.leagueSeasonRepository.findBySeason(season);
       if (seasonDoc && seasonDoc.status === 'closed') {
+        logger.warn({ season, userId, adminId, source }, 'Liga cerrada: no se sumaron puntos');
         throw new ConflictError('La temporada está cerrada');
       }
     }

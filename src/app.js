@@ -17,6 +17,7 @@ import loyaltyRoutes from './domains/loyalty/infrastructure/loyalty.routes.js';
 import reviewRoutes from './domains/reviews/infrastructure/review.routes.js';
 import appearanceRoutes from './domains/appearance/infrastructure/appearance.routes.js';
 import leagueRoutes from './domains/league/infrastructure/league.routes.js';
+import notificationRoutes from './domains/notifications/infrastructure/notifications.routes.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './config/swagger.js';
 
@@ -83,6 +84,8 @@ const apiLimiter = rateLimit({
   max: isProduction ? 600 : 1000,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) =>
+    (req.method === 'GET' || req.method === 'HEAD') && /^\/league\/products\/[a-f\d]{24}\/image\/?$/i.test(req.path),
   message: { success: false, message: 'Demasiadas solicitudes, por favor intenta más tarde' }
 });
 
@@ -108,6 +111,7 @@ app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/appearance', appearanceRoutes);
 app.use('/api/v1/league', leagueRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
 
 if (!isProduction) {
   app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

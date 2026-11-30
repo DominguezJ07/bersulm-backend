@@ -6,6 +6,8 @@ const appointmentSchema = new mongoose.Schema(
     serviceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Service', required: true },
     date: { type: String, required: true }, // YYYY-MM-DD
     time: { type: String, required: true }, // HH:mm
+    durationMin: { type: Number },
+    occupiedSlots: { type: [String], default: undefined },
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'cancelled', 'completed'],
@@ -32,6 +34,17 @@ appointmentSchema.index(
   {
     unique: true,
     partialFilterExpression: { status: { $in: ['pending', 'confirmed', 'completed'] } }
+  }
+);
+
+appointmentSchema.index(
+  { date: 1, occupiedSlots: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ['pending', 'confirmed', 'completed'] },
+      occupiedSlots: { $type: 'string' }
+    }
   }
 );
 

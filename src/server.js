@@ -5,6 +5,7 @@ import env from './config/env.js';
 import { services } from './shared/infrastructure/container.js';
 import { initRaffleCrons } from './shared/infrastructure/cron/RaffleCron.js';
 import { initSocketServer, closeSocketServer } from './shared/infrastructure/socket/SocketManager.js';
+import FirebaseService from './shared/infrastructure/firebase/FirebaseService.js';
 
 const logger = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' });
 
@@ -13,6 +14,7 @@ let server;
 const start = async () => {
   try {
     services.imageStorage();
+    await FirebaseService.initialize();
 
     await mongodb.connect();
     initRaffleCrons();

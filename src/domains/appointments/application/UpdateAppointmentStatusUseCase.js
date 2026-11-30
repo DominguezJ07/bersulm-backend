@@ -70,6 +70,7 @@ export class UpdateAppointmentStatusUseCase {
 
     let resultAppointment = updated;
     let loyaltyVisitSuccess = false;
+    let leagueSeasonClosed = false;
 
     // Efecto secundario 1: sumar visita de fidelidad SOLO al cliente
     if (newStatus === 'completed' && this.addVisitUseCase) {
@@ -112,10 +113,11 @@ export class UpdateAppointmentStatusUseCase {
           serviceLeaguePoints = appointment.service.leaguePoints;
         }
 
-        const { awarded } = await this.awardLeaguePointsUseCase.execute({
+        const { awarded, seasonClosed } = await this.awardLeaguePointsUseCase.execute({
           appointment: { ...(updated?.toObject ? updated.toObject() : updated), serviceName: service?.name },
           serviceLeaguePoints
         });
+        leagueSeasonClosed = seasonClosed === true;
 
         if (this.appointmentRepository.setLeaguePointsAwarded) {
           const withPoints = await this.appointmentRepository.setLeaguePointsAwarded(appointmentId, awarded);
@@ -134,6 +136,7 @@ export class UpdateAppointmentStatusUseCase {
 
     if (newStatus === 'completed') {
       resultAppointment.loyaltyVisitAdded = loyaltyVisitSuccess;
+      if (leagueSeasonClosed) resultAppointment.leagueSeasonClosed = true;
     }
 
     return resultAppointment;
